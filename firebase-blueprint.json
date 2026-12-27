@@ -1,0 +1,307 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Marker document granting administrative privileges to a verified user UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User budget configuration, authorization status, trial/monthly plan, and single-device session lock.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "role": { "type": "string", "enum": ["client", "admin"] },
+        "accessStatus": { "type": "string", "enum": ["pending", "approved", "rejected", "blocked"] },
+        "planType": { "type": "string", "enum": ["none", "trial", "paid_month"] },
+        "planTier": { "type": "string", "enum": ["pro", "plus", "ultra"] },
+        "paid": { "type": "boolean" },
+        "paidUntil": { "type": "string", "format": "date-time" },
+        "trialDays": { "type": "integer" },
+        "trialExpiresAt": { "type": "string", "format": "date-time" },
+        "hasReceipt": { "type": "boolean" },
+        "activeDeviceId": { "type": "string", "maxLength": 64 },
+        "activeDeviceLabel": { "type": "string", "maxLength": 80 },
+        "activeDeviceAt": { "type": "string", "format": "date-time" },
+        "forceLogoutAt": { "type": "string", "format": "date-time" },
+        "aiMode": { "type": "string", "enum": ["inherit", "free", "paid", "blocked"] },
+        "aiPaidUntil": { "type": "string", "format": "date-time" },
+        "aiHasReceipt": { "type": "boolean" },
+        "aiAccessStatus": { "type": "string", "enum": ["none", "pending", "approved"] },
+        "adminWarningText": { "type": "string", "maxLength": 400 },
+        "adminWarningSeverity": { "type": "string", "enum": ["info", "warning", "urgent"] },
+        "adminWarningAt": { "type": "string", "format": "date-time" },
+        "adminWarningSeenAt": { "type": "string", "format": "date-time" },
+        "moneda": { "type": "string", "enum": ["$", "S/", "COP $", "MXN $"] },
+        "presupuesto": { "type": "number" },
+        "semanas": { "type": "array" },
+        "semanaActiva": { "type": "integer" },
+        "deuda": { "type": "number" },
+        "alertaPct": { "type": "integer" },
+        "seeded": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "accessStatus", "planType", "paid", "trialDays", "hasReceipt", "activeDeviceId", "activeDeviceLabel", "moneda", "presupuesto", "semanas", "semanaActiva", "deuda", "alertaPct", "seeded", "createdAt", "updatedAt"]
+    },
+    "AppPricingSettings": {
+      "title": "AppPricingSettings",
+      "description": "Global Pro/Plus/Ultra pricing, Orven IA price, global AI billing mode, support contacts, and payment note.",
+      "type": "object",
+      "properties": {
+        "monedaPrecio": { "type": "string", "enum": ["$", "S/", "COP $", "MXN $"] },
+        "precioPlanMensual": { "type": "number" },
+        "precioProMensual": { "type": "number" },
+        "precioPlusMensual": { "type": "number" },
+        "precioUltraMensual": { "type": "number" },
+        "precioIaMensual": { "type": "number" },
+        "cobroIaGlobal": { "type": "boolean" },
+        "soporteWhatsApp": { "type": "string", "maxLength": 20 },
+        "soporteEmail": { "type": "string", "maxLength": 120 },
+        "notaPago": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["monedaPrecio", "precioPlanMensual", "precioIaMensual", "cobroIaGlobal", "notaPago", "updatedAt"]
+    },
+    "AiTrainingConfig": {
+      "title": "AiTrainingConfig",
+      "description": "Administrator-managed training prompt, tone style, and custom greeting for Orven IA.",
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "voiceStyle": { "type": "string", "enum": ["amigable", "profesional", "directa", "motivadora"] },
+        "systemPrompt": { "type": "string", "maxLength": 1500 },
+        "welcomeMessage": { "type": "string", "maxLength": 400 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["enabled", "voiceStyle", "systemPrompt", "welcomeMessage", "updatedAt"]
+    },
+    "AiTrainingExample": {
+      "title": "AiTrainingExample",
+      "description": "Administrator-managed Q&A training knowledge entry for Orven IA.",
+      "type": "object",
+      "properties": {
+        "categoria": { "type": "string", "enum": ["general", "precios", "reglas", "soporte", "comandos"] },
+        "pregunta": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "respuesta": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "enabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["categoria", "pregunta", "respuesta", "enabled", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII document containing email address, SOS WhatsApp contacts, SOS emails, and default message.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 120 },
+        "sosTelefonos": { "type": "array" },
+        "sosEmails": { "type": "array" },
+        "sosMensaje": { "type": "string", "maxLength": 400 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "sosTelefonos", "updatedAt"]
+    },
+    "UserReceipt": {
+      "title": "UserReceipt",
+      "description": "Isolated payment receipt submission attached by a user requesting authorization or renewal.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fileName": { "type": "string", "maxLength": 120 },
+        "mimeType": { "type": "string", "maxLength": 40 },
+        "receiptData": { "type": "string", "maxLength": 260000 },
+        "note": { "type": "string", "maxLength": 300 },
+        "submittedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fileName", "mimeType", "receiptData", "note", "submittedAt"]
+    },
+    "Producto": {
+      "title": "Producto",
+      "description": "Product catalog entry for price comparison and purchase calculation.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "codigo": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "nombre": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "categoria": { "type": "string", "enum": ["comida", "hogar", "hormiga"] },
+        "unidad": { "type": "string", "enum": ["kg", "lb", "g", "lt", "ml", "und"] },
+        "precio": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "codigo", "nombre", "categoria", "unidad", "precio", "createdAt", "updatedAt"]
+    },
+    "Compra": {
+      "title": "Compra",
+      "description": "Recorded purchase or hormiga expense.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fecha": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "hora": { "type": "string", "minLength": 5, "maxLength": 5, "pattern": "^\\d{2}:\\d{2}$" },
+        "producto": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "categoria": { "type": "string", "enum": ["comida", "hogar", "hormiga"] },
+        "cantidad": { "type": "number" },
+        "unidad": { "type": "string", "enum": ["kg", "lb", "g", "lt", "ml", "und"] },
+        "precioUnitario": { "type": "number" },
+        "total": { "type": "number" },
+        "tiendaNombre": { "type": "string", "maxLength": 100 },
+        "tiendaTel": { "type": "string", "maxLength": 25 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "fecha", "hora", "producto", "categoria", "cantidad", "unidad", "precioUnitario", "total", "tiendaNombre", "tiendaTel", "createdAt"]
+    },
+    "GastoGeneral": {
+      "title": "GastoGeneral",
+      "description": "General expense classified by urgency level.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fecha": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "hora": { "type": "string", "minLength": 5, "maxLength": 5, "pattern": "^\\d{2}:\\d{2}$" },
+        "detalle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "urgencia": { "type": "string", "enum": ["muy_alta", "alta", "baja", "muy_baja"] },
+        "total": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "fecha", "hora", "detalle", "urgencia", "total", "createdAt"]
+    },
+    "ListaTiendaItem": {
+      "title": "ListaTiendaItem",
+      "description": "Shopping checklist item marked as tengo or me falta.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nombre": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "tengo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "nombre", "tengo", "createdAt", "updatedAt"]
+    },
+    "CarritoItem": {
+      "title": "CarritoItem",
+      "description": "Live shopping cart item before checkout.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "producto": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "categoria": { "type": "string", "enum": ["comida", "hogar", "hormiga"] },
+        "cantidad": { "type": "number" },
+        "unidad": { "type": "string", "enum": ["kg", "lb", "g", "lt", "ml", "und"] },
+        "precioUnitario": { "type": "number" },
+        "total": { "type": "number" },
+        "tiendaNombre": { "type": "string", "maxLength": 100 },
+        "tiendaTel": { "type": "string", "maxLength": 25 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "producto", "categoria", "cantidad", "unidad", "precioUnitario", "total", "tiendaNombre", "tiendaTel", "createdAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Message exchanged with Orven IA local voice assistant.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["user", "ai"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "role", "text", "createdAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Bounded user activity and suspicious-event log readable only by administrators.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 80 },
+        "action": {
+          "type": "string",
+          "enum": [
+            "login", "logout", "forced_logout", "device_conflict", "open_section",
+            "orven_query", "orven_blocked", "purchase_added", "expense_added",
+            "product_added", "cart_checkout", "receipt_submitted", "ai_receipt_submitted",
+            "notfall_opened", "warning_seen", "export_backup", "reset_data"
+          ]
+        },
+        "detail": { "type": "string", "maxLength": 240 },
+        "deviceLabel": { "type": "string", "maxLength": 80 },
+        "suspicious": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "action", "detail", "deviceLabel", "suspicious", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/settings/app": {
+      "schema": { "$ref": "#/entities/AppPricingSettings" },
+      "description": "Global pricing and AI billing configuration controlled by admin."
+    },
+    "/settings/ai_training": {
+      "schema": { "$ref": "#/entities/AiTrainingConfig" },
+      "description": "Admin-managed training prompt, tone, and greeting for Orven IA."
+    },
+    "/aiExamples/{exampleId}": {
+      "schema": { "$ref": "#/entities/AiTrainingExample" },
+      "description": "Admin-managed Q&A knowledge base entries used to train Orven IA."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted administrator marker documents."
+    },
+    "/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Admin-only audit log of user actions and flagged suspicious activity."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user budget settings, role, authorization status, plan, AI billing, and active device lock."
+    },
+    "/users/{userId}/private/info": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Isolated PII (email, SOS phone contacts, SOS emails, default message)."
+    },
+    "/users/{userId}/private/receipt": {
+      "schema": { "$ref": "#/entities/UserReceipt" },
+      "description": "Isolated payment receipt attachment submitted for admin authorization."
+    },
+    "/users/{userId}/private/ai_receipt": {
+      "schema": { "$ref": "#/entities/UserReceipt" },
+      "description": "Isolated payment receipt attachment submitted for Orven IA monthly access."
+    },
+    "/users/{userId}/productos/{productoId}": {
+      "schema": { "$ref": "#/entities/Producto" },
+      "description": "User product catalog."
+    },
+    "/users/{userId}/compras/{compraId}": {
+      "schema": { "$ref": "#/entities/Compra" },
+      "description": "User purchase and hormiga expense ledger."
+    },
+    "/users/{userId}/gastosGenerales/{gastoId}": {
+      "schema": { "$ref": "#/entities/GastoGeneral" },
+      "description": "User general expenses by urgency."
+    },
+    "/users/{userId}/listaTienda/{itemId}": {
+      "schema": { "$ref": "#/entities/ListaTiendaItem" },
+      "description": "User store checklist items."
+    },
+    "/users/{userId}/carrito/{itemId}": {
+      "schema": { "$ref": "#/entities/CarritoItem" },
+      "description": "User live shopping cart items."
+    },
+    "/users/{userId}/chat/{msgId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "User Orven IA message history."
+    }
+  }
+}

@@ -1,0 +1,1778 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#050806" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Cuidapp" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%2300c853'/%3E%3Ctext x='90' y='118' font-size='96' font-family='Arial' font-weight='900' fill='%23ffffff' text-anchor='middle'%3EC%3C/text%3E%3C/svg%3E" />
+  <title>Cuidapp Ahorro — Control de Presupuesto, Compras y Orven IA</title>
+  <style>
+    :root {
+      --bg: #050806;
+      --card: #0d1410;
+      --ink: #f8fafc;
+      --muted: #9eb0a6;
+      --line: #1f3328;
+      --primary: #00c853;
+      --primary-dark: #009624;
+      --primary-soft: rgba(0, 200, 83, 0.14);
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.14);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --ok: #22c55e;
+      --ok-soft: rgba(34, 197, 94, 0.14);
+      --radius: 20px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at top center, #0c2215 0%, #050806 55%, #000000 100%);
+      color: var(--ink);
+      line-height: 1.5;
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 100%;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: radial-gradient(circle at top center, #0c2215 0%, #050806 60%, #000000 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      transition: opacity 0.25s ease;
+    }
+
+    .splash-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .cuidapp-menu-wrap {
+      width: 100%;
+      max-width: 390px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 28px 22px;
+      background: rgba(13, 20, 16, 0.88);
+      border: 1px solid rgba(0, 200, 83, 0.28);
+      border-radius: 28px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .cuidapp-logo-text {
+      font-size: 3rem;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      background: linear-gradient(135deg, #ffffff 0%, #00e676 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin: 0 0 8px;
+      line-height: 1.05;
+      text-align: center;
+      user-select: none;
+    }
+
+    .cuidapp-btn {
+      width: 100%;
+      min-height: 52px;
+      background: linear-gradient(135deg, #00c853 0%, #00a144 100%);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 16px;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      box-shadow: 0 8px 20px rgba(0, 200, 83, 0.25);
+      cursor: pointer;
+    }
+
+    .cuidapp-btn:active { transform: scale(0.98); }
+
+    .auth-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      background: radial-gradient(circle at top center, #0c2215 0%, #050806 60%, #000000 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .auth-screen.hidden {
+      display: none;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 390px;
+      background: rgba(13, 20, 16, 0.94);
+      border: 1px solid rgba(0, 200, 83, 0.32);
+      border-radius: 26px;
+      padding: 28px 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+    }
+
+    header {
+      background: rgba(7, 12, 9, 0.92);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      padding-top: var(--safe-top);
+    }
+
+    .header-inner {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .brand-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, var(--primary), #059669);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 1.15rem;
+      flex-shrink: 0;
+    }
+
+    .brand h1 { margin: 0; font-size: 1.08rem; font-weight: 900; }
+
+    .offline-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--ok);
+      background: var(--ok-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .header-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .scroll-area {
+      flex: 1;
+      padding-bottom: calc(92px + var(--safe-bottom));
+    }
+
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      padding: 10px 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 42px;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+
+    button:active { transform: scale(0.98); }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-outline { background: rgba(255, 255, 255, 0.04); color: var(--ink); border-color: var(--line); }
+    .btn-danger { background: var(--danger-soft); color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
+    .btn-sm { min-height: 36px; padding: 6px 10px; font-size: 0.84rem; border-radius: 10px; }
+
+    .budget-strip {
+      background: linear-gradient(145deg, #0b1f13 0%, #0a120e 100%);
+      border: 1px solid rgba(0, 200, 83, 0.28);
+      border-radius: 22px;
+      padding: 16px;
+      margin-top: 6px;
+      box-shadow: var(--shadow);
+    }
+
+    .budget-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .stat {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(34, 197, 94, 0.18);
+      border-radius: 16px;
+      padding: 12px;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .stat-value {
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: #fff;
+      margin-top: 3px;
+    }
+
+    .progress-wrap {
+      width: 100%;
+      height: 12px;
+      background: #1a241f;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--ok);
+      transition: width 0.35s ease, background 0.35s ease;
+    }
+
+    .alert-banner {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      display: none;
+    }
+
+    .alert-warn { display: block; background: var(--warn-soft); color: var(--warn); border: 1px solid #78500a; }
+    .alert-danger { display: block; background: var(--danger-soft); color: #fca5a5; border: 1px solid #7f1d1d; }
+    .alert-ok { display: block; background: var(--ok-soft); color: var(--ok); border: 1px solid #14532d; }
+
+    .section { display: none; margin-top: 16px; }
+    .section.active { display: block; }
+
+    .card {
+      background: linear-gradient(180deg, rgba(16, 26, 20, 0.96) 0%, rgba(11, 17, 13, 0.96) 100%);
+      border: 1px solid rgba(34, 197, 94, 0.2);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+      margin-bottom: 16px;
+    }
+
+    .card h2 { margin: 0 0 6px; font-size: 1.18rem; font-weight: 800; }
+    .card-sub { margin: 0 0 12px; color: var(--muted); font-size: 0.88rem; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+    }
+
+    label {
+      display: block;
+      font-weight: 700;
+      font-size: 0.84rem;
+      margin-bottom: 4px;
+      color: #e2e8f0;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid #263d30;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      background: #0a100c;
+      color: #ffffff;
+      min-height: 44px;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(0, 200, 83, 0.2);
+    }
+
+    #chatInput {
+      background: #ffffff;
+      color: #000000;
+      border: 2px solid var(--primary);
+      font-weight: 600;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid #1b2a21;
+      vertical-align: middle;
+    }
+
+    th {
+      background: rgba(0, 200, 83, 0.12);
+      color: #00e676;
+      font-weight: 800;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: rgba(255, 255, 255, 0.03); }
+
+    .urg-muy-alta { background: #14532d; color: #bbf7d0; border: 1px solid #22c55e; }
+    .urg-alta { background: #713f12; color: #fef08a; border: 1px solid #eab308; }
+    .urg-baja { background: #7c2d12; color: #fed7aa; border: 1px solid #f97316; }
+    .urg-muy-baja { background: #7f1d1d; color: #fecaca; border: 1px solid #ef4444; }
+
+    .pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+    }
+
+    .pill-comida { background: var(--ok-soft); color: var(--ok); }
+    .pill-hogar { background: var(--accent-soft); color: #34d399; }
+    .pill-hormiga { background: var(--warn-soft); color: var(--warn); }
+
+    .lista-item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      margin-bottom: 8px;
+    }
+
+    .lista-tengo { background: #052e16; border-color: #16a34a; }
+    .lista-falta { background: #3b0a0a; border-color: #dc2626; }
+
+    .cart-banner {
+      background: linear-gradient(135deg, #0e4e30, #065f46);
+      color: #fff;
+      border-radius: 18px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .calc-preview, .compare-result {
+      background: #08120c;
+      border: 1.5px solid var(--primary);
+      border-radius: 14px;
+      padding: 14px;
+      margin: 12px 0;
+    }
+
+    .calc-total { font-size: 1.6rem; font-weight: 900; color: #00e676; }
+
+    .chat-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 320px;
+      overflow-y: auto;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      margin-bottom: 12px;
+      background: #070c09;
+    }
+
+    .msg { padding: 11px 13px; border-radius: 14px; font-size: 0.92rem; white-space: pre-line; }
+    .msg-user { background: var(--primary); color: #fff; align-self: flex-end; max-width: 85%; }
+    .msg-ai { background: #101a14; border: 1px solid var(--line); align-self: flex-start; max-width: 95%; }
+
+    .quick-questions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: rgba(7, 12, 9, 0.94);
+      backdrop-filter: blur(16px);
+      border-top: 1px solid rgba(0, 200, 83, 0.2);
+      padding: 6px 8px calc(6px + var(--safe-bottom));
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+
+    .tab-btn {
+      min-height: 54px;
+      padding: 6px 4px;
+      border-radius: 14px;
+      background: transparent;
+      color: #9eb0a6;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 0.75rem;
+      font-weight: 800;
+    }
+
+    .tab-btn span:first-child { font-size: 1.2rem; line-height: 1; }
+    .tab-btn.active { background: rgba(0, 200, 83, 0.14); color: #00e676; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 480px;
+      background: #0d1410;
+      border: 1px solid rgba(0, 200, 83, 0.3);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      max-height: 88dvh;
+      overflow-y: auto;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%) translateY(120px);
+      background: var(--primary);
+      color: #fff;
+      padding: 11px 18px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      z-index: 100;
+      transition: transform 0.25s ease;
+    }
+
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    .donut-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .donut-legend { width: 100%; display: grid; gap: 8px; }
+    .donut-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 0.88rem;
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .dot { width: 10px; height: 10px; border-radius: 999px; display: inline-block; margin-right: 8px; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- INICIO DE SESIÓN (SIN MOSTRAR CREDENCIALES DE ADMIN) -->
+    <section id="authScreen" class="auth-screen" aria-label="Inicio de sesión">
+      <div class="auth-card">
+        <div class="cuidapp-logo-text" style="font-size:2.5rem;margin-bottom:6px">Cuidapp</div>
+        <p class="card-sub" style="text-align:center;margin-bottom:16px">Inicia sesión con tu usuario y contraseña.</p>
+        <div style="margin-bottom:12px">
+          <label for="loginUser">Usuario</label>
+          <input type="text" id="loginUser" placeholder="Ingresa tu usuario" autocomplete="username" />
+        </div>
+        <div style="margin-bottom:14px">
+          <label for="loginPass">Contraseña</label>
+          <input type="password" id="loginPass" placeholder="Ingresa tu contraseña" autocomplete="current-password" onkeydown="if(event.key==='Enter') iniciarSesion()" />
+        </div>
+        <div id="loginError" class="alert-banner" style="margin-bottom:12px"></div>
+        <button class="cuidapp-btn" onclick="iniciarSesion()">ENTRAR</button>
+      </div>
+    </section>
+
+    <!-- MENÚ PRINCIPAL -->
+    <section id="splashScreen" class="splash-screen hidden" aria-label="Menú principal Cuidapp">
+      <div class="cuidapp-menu-wrap">
+        <div class="cuidapp-logo-text">Cuidapp</div>
+        <button class="cuidapp-btn" onclick="entrarApp('compras', true)">INICIAR COMPRA</button>
+        <button class="cuidapp-btn" onclick="entrarApp('general')">GASTOS GENERALES</button>
+        <button class="cuidapp-btn" onclick="entrarApp('comparar')">PRODUCTOS</button>
+        <button class="cuidapp-btn" onclick="entrarApp('analisis')">RESUMEN FINANCIERO</button>
+        <button class="cuidapp-btn" onclick="entrarApp('presupuesto')">MI PRESUPUESTO</button>
+        <button class="cuidapp-btn" onclick="entrarApp('comidas')">ORVEN IA</button>
+        <button class="cuidapp-btn" onclick="entrarApp('servicios')">SERVICIOS</button>
+        <button class="cuidapp-btn" id="btnMenuAdmin" style="display:none" onclick="entrarApp('admin')">ADMINISTRADOR</button>
+        <button class="cuidapp-btn" onclick="enviarSOSWhatsApp()">NOTFALL</button>
+        <button class="btn-outline" style="width:100%" onclick="cerrarSesion()">🚪 Cerrar sesión</button>
+      </div>
+    </section>
+
+    <header>
+      <div class="header-inner">
+        <div class="brand" onclick="abrirSplash()" title="Volver al menú">
+          <div class="brand-badge">C</div>
+          <div>
+            <h1>Cuidapp</h1>
+            <span class="offline-pill">● Menú</span>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="btn-outline btn-sm" onclick="abrirSplash()">⬅️ Inicio</button>
+          <button class="btn-outline btn-sm" id="btnHeaderAdmin" style="display:none" onclick="showSection('admin')">👑 Admin</button>
+          <button class="btn-primary btn-sm" onclick="enviarSOSWhatsApp()">NOTFALL</button>
+          <button class="btn-outline btn-sm" onclick="abrirModalPDF()">📄 PDF</button>
+          <button class="btn-outline btn-sm" onclick="exportExcel()">📊 Excel</button>
+          <button class="btn-danger btn-sm" onclick="cerrarSesion()">Salir</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="scroll-area">
+      <main class="container">
+        <div id="trialBanner" class="alert-banner" style="margin-bottom:10px"></div>
+        <section class="budget-strip" aria-label="Resumen de presupuesto">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <button type="button" class="btn-outline btn-sm" id="semBtn0" onclick="seleccionarSemanaActiva(0)">Sem 1</button>
+              <button type="button" class="btn-outline btn-sm" id="semBtn1" onclick="seleccionarSemanaActiva(1)">Sem 2</button>
+              <button type="button" class="btn-outline btn-sm" id="semBtn2" onclick="seleccionarSemanaActiva(2)">Sem 3</button>
+              <button type="button" class="btn-outline btn-sm" id="semBtn3" onclick="seleccionarSemanaActiva(3)">Sem 4</button>
+            </div>
+            <span id="semanaActivaLabel" style="font-size:0.8rem;font-weight:800;color:#00e676">Semana 1</span>
+          </div>
+          <div class="budget-grid">
+            <div class="stat">
+              <div class="stat-label" id="lblDisponible">Te queda</div>
+              <div class="stat-value" id="statDisponible">$0.00</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label" id="lblGastado">Gastado</div>
+              <div class="stat-value" id="statGastado">$0.00</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Hormiga</div>
+              <div class="stat-value" id="statHormiga">$0.00</div>
+            </div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-bar" id="budgetBar"></div>
+          </div>
+          <div id="budgetAlert" class="alert-banner"></div>
+        </section>
+
+        <!-- 1. RESUMEN FINANCIERO -->
+        <section id="sec-analisis" class="section active">
+          <div class="card">
+            <h2>📊 Resumen Diario y Mensual</h2>
+            <p class="card-sub">Seguimiento automático de hoy y de las 4 semanas del mes.</p>
+            <div class="budget-grid">
+              <div class="stat">
+                <div class="stat-label">Gastado hoy</div>
+                <div class="stat-value" id="statHoyGastado">$0.00</div>
+              </div>
+              <div class="stat">
+                <div class="stat-label">Ahorro est. hoy</div>
+                <div class="stat-value" id="statHoyAhorro" style="color:#00e676">$0.00</div>
+              </div>
+              <div class="stat">
+                <div class="stat-label">Visitas hoy</div>
+                <div class="stat-value" id="statVisitasHoy">0</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>🎡 Rueda de Productos y Más Comprados</h2>
+            <div class="donut-wrap">
+              <svg id="ruedaProductos" viewBox="0 0 180 180" width="170" height="170"></svg>
+              <div id="ruedaResumen" style="font-weight:800;font-size:0.92rem"></div>
+              <div id="ruedaLeyenda" class="donut-legend"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>🗓️ Resumen de las 4 Semanas</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Semana</th><th>Presupuesto</th><th>Gastado</th><th>Restante</th></tr>
+                </thead>
+                <tbody id="tablaSemanas"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>⚖️ Comida vs. Gastos Generales</h2>
+            <div id="resumenComidaVsGeneral" style="display:grid;gap:8px"></div>
+          </div>
+        </section>
+
+        <!-- 2. GASTOS GENERALES -->
+        <section id="sec-general" class="section">
+          <div class="card">
+            <h2>📋 Gastos Generales por Urgencia</h2>
+            <p class="card-sub">Clasifica gastos independientes por color de urgencia.</p>
+            <div class="form-row">
+              <div>
+                <label for="genDetalle">¿Qué compraste o pagaste?</label>
+                <input type="text" id="genDetalle" placeholder="Ej: Medicina, luz, ropa..." />
+              </div>
+              <div>
+                <label for="genMonto">Monto</label>
+                <input type="number" id="genMonto" step="0.01" min="0.01" placeholder="0.00" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div>
+                <label for="genUrgencia">Nivel de urgencia</label>
+                <select id="genUrgencia">
+                  <option value="muy_alta">🟢 Muy Alta (Esencial / Salud / Servicios)</option>
+                  <option value="alta">🟡 Alta (Necesario del hogar)</option>
+                  <option value="baja">🟠 Baja (Puede esperar)</option>
+                  <option value="muy_baja">🔴 Muy Baja (Vanidad / Impulso)</option>
+                </select>
+              </div>
+              <div style="display:flex;align-items:flex-end">
+                <button class="btn-primary" style="width:100%" onclick="registrarGastoGeneral()">➕ Anotar gasto</button>
+              </div>
+            </div>
+            <div id="resumenUrgencias" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px"></div>
+            <div id="alertaVanidad" class="alert-banner"></div>
+            <div class="table-wrap" style="margin-top:12px">
+              <table>
+                <thead><tr><th>Gasto</th><th>Urgencia</th><th>Total</th><th></th></tr></thead>
+                <tbody id="tablaGastosGenerales"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>✅ Lista para la Tienda (Tengo / Me falta)</h2>
+            <div class="form-row">
+              <div>
+                <label for="listaNuevoItem">Agregar producto</label>
+                <input type="text" id="listaNuevoItem" placeholder="Ej: Arroz, Aceite, Jabón..." onkeydown="if(event.key==='Enter') agregarItemListaTienda()" />
+              </div>
+              <div style="display:flex;align-items:flex-end;gap:8px">
+                <button class="btn-primary" style="flex:1" onclick="agregarItemListaTienda()">➕ Agregar</button>
+                <button class="btn-outline" onclick="cargarProductosALista()">↻ Catálogo</button>
+              </div>
+            </div>
+            <div id="listaTiendaContenedor"></div>
+          </div>
+        </section>
+
+        <!-- 3. COMPRAS + TABLA COMPLETA -->
+        <section id="sec-compras" class="section">
+          <div class="cart-banner">
+            <div>
+              <div style="font-size:0.75rem;opacity:0.85;font-weight:700">CARRITO EN VIVO</div>
+              <div style="font-size:1.15rem;font-weight:900" id="cartResumen">0 artículos · $0.00</div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn-primary btn-sm" style="background:#fff;color:#0e4e30" onclick="finalizarCarrito()">✅ Cobrar</button>
+              <button class="btn-outline btn-sm" style="color:#fff;border-color:rgba(255,255,255,0.45)" onclick="vaciarCarrito()">Vaciar</button>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <h2>🛒 Calculadora de Compra</h2>
+              <div class="form-row">
+                <div>
+                  <label for="compraBuscar">Buscar producto o código</label>
+                  <input type="text" id="compraBuscar" list="listaProductosDatalist" placeholder="Ej: ARR-01 o Arroz" oninput="onBuscarCompra()" />
+                  <datalist id="listaProductosDatalist"></datalist>
+                </div>
+                <div>
+                  <label for="compraCategoria">Categoría</label>
+                  <select id="compraCategoria">
+                    <option value="comida">Comida</option>
+                    <option value="hogar">Básico / Hogar</option>
+                    <option value="hormiga">Gasto Hormiga</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div>
+                  <label for="compraTienda">Tienda / Proveedor (opcional)</label>
+                  <input type="text" id="compraTienda" placeholder="Ej: Supermercado / Don Pepe" />
+                </div>
+                <div>
+                  <label for="compraTiendaTel">WhatsApp tienda (opcional)</label>
+                  <input type="tel" id="compraTiendaTel" placeholder="593991234567" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div>
+                  <label for="compraPrecioRef">Precio base</label>
+                  <input type="number" id="compraPrecioRef" step="0.01" min="0" value="0" oninput="calcularCompra()" />
+                </div>
+                <div>
+                  <label for="compraUnidadBase">Unidad base</label>
+                  <select id="compraUnidadBase" onchange="calcularCompra()">
+                    <option value="kg">kg</option><option value="lb">lb</option><option value="g">g</option>
+                    <option value="lt">lt</option><option value="ml">ml</option><option value="und">und</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div>
+                  <label for="compraCantidad">Cantidad</label>
+                  <input type="number" id="compraCantidad" step="0.01" min="0.01" value="1" oninput="calcularCompra()" />
+                </div>
+                <div>
+                  <label for="compraUnidadCarry">Unidad a llevar</label>
+                  <select id="compraUnidadCarry" onchange="calcularCompra()">
+                    <option value="kg">kg</option><option value="lb">lb</option><option value="g">g</option>
+                    <option value="lt">lt</option><option value="ml">ml</option><option value="und">und</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div>
+                  <label for="compraFecha">📅 Día</label>
+                  <input type="date" id="compraFecha" />
+                </div>
+                <div>
+                  <label for="compraHora">🕒 Hora</label>
+                  <input type="time" id="compraHora" />
+                </div>
+              </div>
+              <div class="calc-preview">
+                <div style="font-size:0.84rem;font-weight:700;color:#00e676" id="calcDetalle">Equivalencia: 1.00 kg</div>
+                <div class="calc-total" id="calcTotal">$0.00</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn-accent" style="flex:1" onclick="agregarAlCarrito()">🛍️ Al carrito</button>
+                <button class="btn-primary" style="flex:1" onclick="registrarCompra()">✅ Anotar ya</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2>⚡ Gasto Hormiga Rápido</h2>
+              <div class="form-row">
+                <div>
+                  <label for="hormigaNombre">¿Qué fue?</label>
+                  <input type="text" id="hormigaNombre" placeholder="Ej: Café y pan" />
+                </div>
+                <div>
+                  <label for="hormigaMonto">¿Cuánto?</label>
+                  <input type="number" id="hormigaMonto" step="0.01" min="0.01" placeholder="1.50" />
+                </div>
+              </div>
+              <button class="btn-danger" style="width:100%;margin-bottom:12px" onclick="registrarHormiga()">⚠️ Anotar Gasto Hormiga</button>
+              <div id="listaCarrito" style="margin-bottom:12px"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+              <h2 style="margin:0">🧾 Detalle de Compras</h2>
+              <button class="btn-outline btn-sm" onclick="abrirModalPDF()">🖨️ Imprimir / PDF</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Fecha / Hora</th>
+                    <th>Producto</th>
+                    <th>Categoría</th>
+                    <th style="text-align:right">Cantidad</th>
+                    <th>Unidad</th>
+                    <th style="text-align:right">Precio Unit.</th>
+                    <th style="text-align:right">Total</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="tablaCompras"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. COMPARAR Y CATÁLOGO -->
+        <section id="sec-comparar" class="section">
+          <div class="card">
+            <h2>⚖️ Comparador Lado a Lado</h2>
+            <div class="form-row">
+              <div><label for="cmpA">Producto A</label><select id="cmpA" onchange="compararProductos()"></select></div>
+              <div><label for="cmpB">Producto B</label><select id="cmpB" onchange="compararProductos()"></select></div>
+            </div>
+            <div id="cmpResultado" class="compare-result"></div>
+          </div>
+
+          <div class="card">
+            <h2>🏷️ Catálogo de Productos</h2>
+            <div class="form-row">
+              <div><input type="text" id="filtroCatalogo" placeholder="Filtrar por código o nombre..." oninput="renderCatalogo()" /></div>
+              <div><button class="btn-primary" style="width:100%" onclick="abrirModalProducto()">➕ Nuevo producto</button></div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Código</th><th>Producto</th><th>Precio</th><th></th></tr></thead>
+                <tbody id="tablaCatalogo"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. ORVEN IA -->
+        <section id="sec-comidas" class="section">
+          <div class="card">
+            <h2>🤖 Orven IA con Voz</h2>
+            <p class="card-sub">Ejemplo: <em>"agrega arroz 1.50 al carrito"</em> o <em>"cobra todo"</em>.</p>
+            <div class="quick-questions">
+              <button class="btn-primary btn-sm" onclick="leerResumenCompletoIA()">🔊 Leer resumen</button>
+              <button class="btn-outline btn-sm" onclick="enviarPreguntaIA('¿Cómo está mi presupuesto hoy?')">Saldo</button>
+              <button class="btn-outline btn-sm" onclick="enviarPreguntaIA('¿Qué me falta comprar en la tienda?')">Me falta</button>
+              <button class="btn-outline btn-sm" onclick="enviarPreguntaIA('cobra todo')">Cobrar carrito</button>
+            </div>
+            <div class="chat-box" id="chatBox"></div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <button class="btn-outline btn-sm" id="btnMicIA" onclick="alternarVozEntrada()" title="Dictar por voz">🎤</button>
+              <input type="text" id="chatInput" placeholder="Pregunta o dicta un comando a Orven IA..." onkeydown="if(event.key==='Enter') enviarPreguntaIA()" />
+              <button class="btn-primary" onclick="enviarPreguntaIA()">Enviar</button>
+              <button class="btn-outline btn-sm" onclick="detenerVozSalida()" title="Detener voz">🔇</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. MI PRESUPUESTO -->
+        <section id="sec-presupuesto" class="section">
+          <div class="card">
+            <h2>⚙️ Mi Presupuesto y Sincronización</h2>
+            <div class="form-row">
+              <div><label for="cfgPresupuesto">Presupuesto Mensual</label><input type="number" id="cfgPresupuesto" step="0.01" min="0" /></div>
+              <div><label for="cfgDeuda">Deudas / Meta</label><input type="number" id="cfgDeuda" step="0.01" min="0" /></div>
+              <div>
+                <label for="cfgMoneda">Moneda</label>
+                <select id="cfgMoneda">
+                  <option value="$">$ (USD)</option><option value="S/">S/ (PEN)</option>
+                  <option value="COP $">COP $</option><option value="MXN $">MXN $</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div><label for="cfgSem1">Semana 1</label><input type="number" id="cfgSem1" step="0.01" min="0" /></div>
+              <div><label for="cfgSem2">Semana 2</label><input type="number" id="cfgSem2" step="0.01" min="0" /></div>
+              <div><label for="cfgSem3">Semana 3</label><input type="number" id="cfgSem3" step="0.01" min="0" /></div>
+              <div><label for="cfgSem4">Semana 4</label><input type="number" id="cfgSem4" step="0.01" min="0" /></div>
+            </div>
+            <button class="btn-primary" style="width:100%;margin-bottom:10px" onclick="guardarConfig()">💾 Guardar presupuesto</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn-outline btn-sm" style="flex:1" onclick="exportJSONRespaldo()">💾 Guardar Respaldo (PC/Cel)</button>
+              <button class="btn-outline btn-sm" style="flex:1" onclick="document.getElementById('importFile').click()">📂 Cargar Respaldo</button>
+              <button class="btn-danger btn-sm" onclick="reiniciarCon3Confirmaciones()">🔒 Reiniciar (3 pasos)</button>
+              <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSONRespaldo(event)" />
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. SERVICIOS Y NOTFALL -->
+        <section id="sec-servicios" class="section">
+          <div class="card">
+            <h2>🚨 Configuración NOTFALL (SOS)</h2>
+            <div class="form-row">
+              <div><label for="sosTel0">Contacto #1</label><input type="tel" id="sosTel0" placeholder="593991234567" /></div>
+              <div><label for="sosTel1">Contacto #2</label><input type="tel" id="sosTel1" placeholder="Opcional" /></div>
+              <div><label for="sosTel2">Contacto #3</label><input type="tel" id="sosTel2" placeholder="Opcional" /></div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn-primary" style="flex:1" onclick="guardarSosTelefono()">💾 Guardar</button>
+              <button class="btn-danger" style="flex:1" onclick="enviarSOSWhatsApp()">🚨 Probar NOTFALL</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 8. PANEL ADMINISTRADOR -->
+        <section id="sec-admin" class="section">
+          <div class="card">
+            <h2>👑 Administración de Cuentas y Pruebas</h2>
+            <p class="card-sub">Crea cuentas de clientes y asigna pruebas gratis (hasta 90 días / 3 meses). Aviso automático 5 días antes de caducar.</p>
+            <div class="form-row">
+              <div><label for="admNewUser">Usuario</label><input type="text" id="admNewUser" placeholder="Ej: maria_ahorro" /></div>
+              <div><label for="admNewPass">Contraseña</label><input type="password" id="admNewPass" placeholder="Contraseña inicial" /></div>
+              <div><label for="admTrialDays">Días de prueba</label><input type="number" id="admTrialDays" min="1" max="90" value="30" /></div>
+            </div>
+            <button class="btn-primary" style="width:100%;margin-bottom:14px" onclick="crearCuentaAdmin()">➕ Crear cuenta con prueba</button>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Usuario</th><th>Rol</th><th>Vence</th><th>Estado</th><th>Acciones</th></tr></thead>
+                <tbody id="tablaUsuariosAdmin"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <nav class="bottom-nav">
+      <button class="tab-btn active" id="tab-analisis" onclick="showSection('analisis')"><span>📉</span><span>Inicio</span></button>
+      <button class="tab-btn" id="tab-compras" onclick="showSection('compras')"><span>🛒</span><span>Compras</span></button>
+      <button class="tab-btn" id="tab-comparar" onclick="showSection('comparar')"><span>⚖️</span><span>Productos</span></button>
+      <button class="tab-btn" id="tab-comidas" onclick="showSection('comidas')"><span>🤖</span><span>Orven IA</span></button>
+    </nav>
+  </div>
+
+  <!-- MODAL PDF / IMPRIMIR -->
+  <div id="modalPDF" class="modal-backdrop" onclick="if(event.target===this) cerrarModalPDF()">
+    <div class="modal-sheet">
+      <h3 style="margin:0 0 6px">📄 Reportes PDF e Impresión</h3>
+      <p class="card-sub">Elige el rango de fechas para imprimir o guardar en PDF.</p>
+      <div class="form-row">
+        <div><label for="pdfDesde">Desde</label><input type="date" id="pdfDesde" /></div>
+        <div><label for="pdfHasta">Hasta</label><input type="date" id="pdfHasta" /></div>
+      </div>
+      <div style="display:grid;gap:8px;margin-top:10px">
+        <button class="btn-primary" onclick="imprimirReporteCompras()">🖨️ Imprimir / Guardar PDF Compras</button>
+        <button class="btn-danger" onclick="imprimirReporteFaltantes()">🚨 PDF de Faltantes (en rojo)</button>
+        <button class="btn-outline" onclick="cerrarModalPDF()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL NUEVO PRODUCTO -->
+  <div id="modalProducto" class="modal-backdrop" onclick="if(event.target===this) cerrarModalProducto()">
+    <div class="modal-sheet">
+      <h3 style="margin:0 0 10px">➕ Nuevo Producto</h3>
+      <div class="form-row">
+        <div><label for="newCodigo">Código</label><input type="text" id="newCodigo" placeholder="ARR-02" /></div>
+        <div><label for="newNombre">Nombre</label><input type="text" id="newNombre" placeholder="Arroz integral" /></div>
+      </div>
+      <div class="form-row">
+        <div>
+          <label for="newUnidad">Unidad</label>
+          <select id="newUnidad"><option value="kg">kg</option><option value="lb">lb</option><option value="lt">lt</option><option value="und">und</option></select>
+        </div>
+        <div><label for="newPrecio">Precio</label><input type="number" id="newPrecio" step="0.01" min="0.01" placeholder="1.20" /></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="btn-primary" style="flex:1" onclick="agregarProducto()">Guardar</button>
+        <button class="btn-outline" onclick="cerrarModalProducto()">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "CUIDAPP_AHORRO_CLEAN_V1";
+    const AUTH_KEY = "CUIDAPP_AUTH_USERS_V1";
+    const SESSION_KEY = "CUIDAPP_SESSION_USER_V1";
+    const DEFAULT_DATA = {
+      config: { moneda: "$", presupuesto: 0, semanas: [0, 0, 0, 0], semanaActiva: 0, deuda: 0, alertaPct: 80, sosTelefonos: [] },
+      productos: [
+        { codigo: "ARR-01", nombre: "Arroz blanco", categoria: "comida", unidad: "kg", precio: 0.60 },
+        { codigo: "POL-01", nombre: "Pollo entero", categoria: "comida", unidad: "kg", precio: 2.50 },
+        { codigo: "HUE-01", nombre: "Huevos cubeta", categoria: "comida", unidad: "und", precio: 3.80 },
+        { codigo: "ACE-01", nombre: "Aceite vegetal 1L", categoria: "comida", unidad: "lt", precio: 2.20 },
+        { codigo: "PAP-02", nombre: "Papel higiénico", categoria: "hogar", unidad: "und", precio: 1.50 }
+      ],
+      compras: [],
+      gastosGenerales: [],
+      listaTienda: [
+        { id: 1, nombre: "Arroz blanco", tengo: false },
+        { id: 2, nombre: "Aceite vegetal", tengo: false },
+        { id: 3, nombre: "Huevos", tengo: true }
+      ],
+      carrito: [],
+      chat: [{ role: "ai", text: "¡Hola! Soy Orven IA. Pregúntame sobre tu presupuesto, faltantes o dicta comandos como: 'agrega arroz 1.50 al carrito' o 'cobra todo'." }]
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_DATA));
+        const parsed = JSON.parse(raw);
+        return {
+          ...JSON.parse(JSON.stringify(DEFAULT_DATA)),
+          ...parsed,
+          config: { ...DEFAULT_DATA.config, ...(parsed.config || {}) }
+        };
+      } catch {
+        return JSON.parse(JSON.stringify(DEFAULT_DATA));
+      }
+    }
+
+    let state = loadState();
+    let orvenRec = null;
+    let orvenListening = false;
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function fmtMoney(v) {
+      const m = state.config.moneda || "$";
+      const n = Number(v || 0);
+      return (n < 0 ? "-" : "") + m + Math.abs(n).toFixed(2);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2500);
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function ahora() {
+      const d = new Date();
+      return {
+        fecha: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`,
+        hora: `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`
+      };
+    }
+
+    function entrarApp(sec = "analisis", focus = false) {
+      document.getElementById("splashScreen").classList.add("hidden");
+      showSection(sec);
+      if (focus) setTimeout(() => document.getElementById("compraBuscar")?.focus(), 180);
+    }
+
+    function abrirSplash() {
+      document.getElementById("splashScreen").classList.remove("hidden");
+    }
+
+    function showSection(sec) {
+      const ids = ["analisis", "general", "compras", "comparar", "comidas", "presupuesto", "servicios", "admin"];
+      ids.forEach(id => {
+        document.getElementById(`sec-${id}`)?.classList.toggle("active", id === sec);
+        document.getElementById(`tab-${id}`)?.classList.toggle("active", id === sec);
+      });
+      if (sec === "admin") renderTablaUsuariosAdmin();
+    }
+
+    function cargarUsuarios() {
+      const adminDef = { username: "admin", passwordHash: btoa("Admin2026!"), role: "admin", trialExpiresAt: null, paid: true };
+      try {
+        const raw = localStorage.getItem(AUTH_KEY);
+        const list = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(list) || !list.some(u => u.username === "admin")) {
+          const merged = [adminDef, ...(Array.isArray(list) ? list : [])];
+          localStorage.setItem(AUTH_KEY, JSON.stringify(merged));
+          return merged;
+        }
+        return list;
+      } catch {
+        return [adminDef];
+      }
+    }
+
+    function guardarUsuarios(list) {
+      localStorage.setItem(AUTH_KEY, JSON.stringify(list));
+    }
+
+    function diasRestantesPrueba(user) {
+      if (!user || user.role === "admin" || user.paid) return 999;
+      if (!user.trialExpiresAt) return 0;
+      return Math.ceil((new Date(user.trialExpiresAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+    }
+
+    function evaluarSesion() {
+      const sessionUser = sessionStorage.getItem(SESSION_KEY) || "";
+      const users = cargarUsuarios();
+      const user = users.find(u => u.username === sessionUser);
+      const authScreen = document.getElementById("authScreen");
+      const splashScreen = document.getElementById("splashScreen");
+      const banner = document.getElementById("trialBanner");
+      const btnMenuAdmin = document.getElementById("btnMenuAdmin");
+      const btnHeaderAdmin = document.getElementById("btnHeaderAdmin");
+
+      if (!user) {
+        authScreen.classList.remove("hidden");
+        splashScreen.classList.add("hidden");
+        return;
+      }
+
+      const dias = diasRestantesPrueba(user);
+      if (user.role !== "admin" && !user.paid && dias <= 0) {
+        const err = document.getElementById("loginError");
+        err.className = "alert-banner alert-danger";
+        err.textContent = "Tu prueba gratuita ha caducado. Realiza el pago para desbloquear tu cuenta.";
+        sessionStorage.removeItem(SESSION_KEY);
+        authScreen.classList.remove("hidden");
+        splashScreen.classList.add("hidden");
+        return;
+      }
+
+      authScreen.classList.add("hidden");
+      splashScreen.classList.remove("hidden");
+
+      const esAdmin = user.role === "admin";
+      if (btnMenuAdmin) btnMenuAdmin.style.display = esAdmin ? "" : "none";
+      if (btnHeaderAdmin) btnHeaderAdmin.style.display = esAdmin ? "" : "none";
+
+      if (banner) {
+        banner.className = "alert-banner";
+        if (!esAdmin && !user.paid && dias <= 5) {
+          banner.classList.add("alert-warn");
+          banner.textContent = `⚠️ Aviso: tu prueba gratuita caduca en ${dias} día(s). Realiza el pago para que tu cuenta no se bloquee.`;
+        }
+      }
+    }
+
+    function iniciarSesion() {
+      const u = (document.getElementById("loginUser").value || "").trim().toLowerCase();
+      const p = document.getElementById("loginPass").value || "";
+      const err = document.getElementById("loginError");
+      const users = cargarUsuarios();
+      const found = users.find(x => x.username.toLowerCase() === u && x.passwordHash === btoa(p));
+      if (!found) {
+        err.className = "alert-banner alert-danger";
+        err.textContent = "Usuario o contraseña incorrectos.";
+        return;
+      }
+      if (found.role !== "admin" && !found.paid && diasRestantesPrueba(found) <= 0) {
+        err.className = "alert-banner alert-danger";
+        err.textContent = "Tu prueba ha caducado. Contacta al administrador para realizar el pago.";
+        return;
+      }
+      err.className = "alert-banner";
+      err.textContent = "";
+      sessionStorage.setItem(SESSION_KEY, found.username);
+      document.getElementById("loginPass").value = "";
+      evaluarSesion();
+      showToast(`Bienvenido, ${found.username}.`);
+    }
+
+    function cerrarSesion() {
+      sessionStorage.removeItem(SESSION_KEY);
+      evaluarSesion();
+    }
+
+    function crearCuentaAdmin() {
+      const u = (document.getElementById("admNewUser").value || "").trim().toLowerCase();
+      const p = document.getElementById("admNewPass").value || "";
+      const dias = Math.min(90, Math.max(1, Number(document.getElementById("admTrialDays").value) || 30));
+      if (!u || !p) return showToast("Completa usuario y contraseña.");
+      const users = cargarUsuarios();
+      if (users.some(x => x.username.toLowerCase() === u)) return showToast("Ese usuario ya existe.");
+      const exp = new Date(Date.now() + dias * 86400000).toISOString();
+      users.push({ username: u, passwordHash: btoa(p), role: "client", trialExpiresAt: exp, paid: false });
+      guardarUsuarios(users);
+      document.getElementById("admNewUser").value = "";
+      document.getElementById("admNewPass").value = "";
+      renderTablaUsuariosAdmin();
+      showToast(`Cuenta ${u} creada con ${dias} días de prueba.`);
+    }
+
+    function marcarPagadoAdmin(username) {
+      const users = cargarUsuarios();
+      const target = users.find(x => x.username === username);
+      if (!target) return;
+      target.paid = !target.paid;
+      guardarUsuarios(users);
+      renderTablaUsuariosAdmin();
+      showToast("Estado de pago actualizado.");
+    }
+
+    function renderTablaUsuariosAdmin() {
+      const tb = document.getElementById("tablaUsuariosAdmin");
+      if (!tb) return;
+      const users = cargarUsuarios();
+      tb.innerHTML = users.map(u => {
+        const dias = diasRestantesPrueba(u);
+        const estado = u.role === "admin" ? "Admin" : (u.paid ? "Pagado" : (dias <= 0 ? "Bloqueado" : `${dias}d restantes`));
+        return `<tr>
+          <td><strong>${escapeHtml(u.username)}</strong></td>
+          <td>${u.role}</td>
+          <td>${u.trialExpiresAt ? escapeHtml(u.trialExpiresAt.slice(0, 10)) : "—"}</td>
+          <td>${escapeHtml(estado)}</td>
+          <td>${u.role === "admin" ? "" : `<button class="btn-outline btn-sm" onclick="marcarPagadoAdmin('${escapeHtml(u.username)}')">${u.paid ? "Quitar pago" : "Marcar pagado"}</button>`}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    function initAll() {
+      const fh = ahora();
+      document.getElementById("compraFecha").value = fh.fecha;
+      document.getElementById("compraHora").value = fh.hora;
+      document.getElementById("cfgPresupuesto").value = state.config.presupuesto;
+      document.getElementById("cfgDeuda").value = state.config.deuda;
+      document.getElementById("cfgMoneda").value = state.config.moneda;
+      [0,1,2,3].forEach(i => document.getElementById(`cfgSem${i+1}`).value = (state.config.semanas || [0,0,0,0])[i]);
+      [0,1,2].forEach(i => document.getElementById(`sosTel${i}`).value = (state.config.sosTelefonos || [])[i] || "");
+      renderBudget(); renderCatalogo(); renderCarrito(); renderCompras(); renderGastosGenerales(); renderListaTienda(); renderChat(); renderTablaUsuariosAdmin();
+      evaluarSesion();
+    }
+
+    function seleccionarSemanaActiva(i) {
+      state.config.semanaActiva = i;
+      saveState();
+      renderBudget();
+    }
+
+    function renderBudget() {
+      const idx = Math.min(3, Math.max(0, Number(state.config.semanaActiva) || 0));
+      const pSem = Number((state.config.semanas || [0,0,0,0])[idx] || 0);
+      const pTot = pSem > 0 ? pSem : Number(state.config.presupuesto || 0);
+      const gastado = state.compras.reduce((a, c) => a + Number(c.total || 0), 0);
+      const hormiga = state.compras.filter(c => c.categoria === "hormiga").reduce((a, c) => a + Number(c.total || 0), 0);
+      const disp = pTot - gastado;
+      const pct = pTot > 0 ? (gastado / pTot) * 100 : 0;
+
+      [0,1,2,3].forEach(i => {
+        const b = document.getElementById(`semBtn${i}`);
+        if (b) {
+          b.style.background = i === idx ? "#00c853" : "rgba(255,255,255,0.04)";
+          b.style.color = i === idx ? "#fff" : "#f8fafc";
+        }
+      });
+
+      document.getElementById("semanaActivaLabel").textContent = `Semana ${idx + 1}`;
+      document.getElementById("statDisponible").textContent = fmtMoney(disp);
+      document.getElementById("statGastado").textContent = fmtMoney(gastado);
+      document.getElementById("statHormiga").textContent = fmtMoney(hormiga);
+      document.getElementById("budgetBar").style.width = `${Math.min(100, Math.max(0, pct))}%`;
+
+      const al = document.getElementById("budgetAlert");
+      al.className = "alert-banner " + (pTot <= 0 ? "alert-ok" : pct >= 100 ? "alert-danger" : pct >= 80 ? "alert-warn" : "alert-ok");
+      al.textContent = pTot <= 0 ? "Configura tu presupuesto en Mi Presupuesto." : `Uso del presupuesto: ${pct.toFixed(0)}% · Disponible: ${fmtMoney(disp)}`;
+
+      renderAnalisis();
+    }
+
+    function renderAnalisis() {
+      const hoy = ahora().fecha;
+      const ch = state.compras.filter(c => c.fecha === hoy);
+      const gh = ch.reduce((a, c) => a + Number(c.total || 0), 0);
+      const vis = new Set(ch.map(c => String(c.tiendaNombre || c.producto || "Visita").toLowerCase())).size;
+      const p = Number(state.config.presupuesto || 0);
+      document.getElementById("statHoyGastado").textContent = fmtMoney(gh);
+      document.getElementById("statHoyAhorro").textContent = fmtMoney(Math.max(0, (p / 30) - gh));
+      document.getElementById("statVisitasHoy").textContent = String(vis);
+
+      const tS = document.getElementById("tablaSemanas");
+      const sems = state.config.semanas || [0,0,0,0];
+      const totalG = state.compras.reduce((a, c) => a + Number(c.total || 0), 0);
+      tS.innerHTML = [0,1,2,3].map(i => {
+        const ps = Number(sems[i] || 0);
+        const gs = i === Number(state.config.semanaActiva) ? totalG : 0;
+        return `<tr><td><strong>Semana ${i+1}</strong></td><td>${fmtMoney(ps)}</td><td>${fmtMoney(gs)}</td><td style="color:${ps-gs<0?'#fca5a5':'#22c55e'};font-weight:700">${fmtMoney(ps-gs)}</td></tr>`;
+      }).join("");
+
+      const tCom = state.compras.filter(c => c.categoria === "comida").reduce((a, c) => a + Number(c.total || 0), 0);
+      const tGen = state.gastosGenerales.reduce((a, g) => a + Number(g.total || 0), 0);
+      document.getElementById("resumenComidaVsGeneral").innerHTML = `
+        <div class="donut-row"><span>🥗 Comida</span><strong>${fmtMoney(tCom)}</strong></div>
+        <div class="donut-row"><span>📋 Gastos Generales</span><strong>${fmtMoney(tGen)}</strong></div>`;
+
+      renderRueda();
+    }
+
+    function renderRueda() {
+      const svg = document.getElementById("ruedaProductos");
+      const res = document.getElementById("ruedaResumen");
+      const leg = document.getElementById("ruedaLeyenda");
+      const conteo = {};
+      state.compras.forEach(c => { const k = c.producto || c.detalle || "Otros"; conteo[k] = (conteo[k] || 0) + 1; });
+      const top = Object.entries(conteo).sort((a, b) => b[1] - a[1]).slice(0, 4);
+      const r = 64, circ = 2 * Math.PI * r, colors = ["#00e676", "#10b981", "#f59e0b", "#38bdf8"];
+      if (!top.length) {
+        svg.innerHTML = `<circle cx="90" cy="90" r="${r}" fill="none" stroke="#1f3328" stroke-width="24"></circle>`;
+        res.textContent = `${state.productos.length} productos · Sin compras aún`;
+        leg.innerHTML = "";
+        return;
+      }
+      const sum = top.reduce((a, b) => a + b[1], 0);
+      let off = 0;
+      svg.innerHTML = top.map((it, idx) => {
+        const dash = (it[1] / sum) * circ;
+        const c = `<circle cx="90" cy="90" r="${r}" fill="none" stroke="${colors[idx]}" stroke-width="24" stroke-dasharray="${dash} ${circ}" stroke-dashoffset="${-off}" transform="rotate(-90 90 90)"></circle>`;
+        off += dash; return c;
+      }).join("");
+      res.textContent = `${state.productos.length} productos · Top más comprados`;
+      leg.innerHTML = top.map(([n, q], idx) => `<div class="donut-row"><span><span class="dot" style="background:${colors[idx]}"></span>${escapeHtml(n)}</span><strong>${q}x</strong></div>`).join("");
+    }
+
+    function convertir(c, d, h) {
+      const p = { kg: 1000, g: 1, lb: 453.592 }, v = { lt: 1000, ml: 1 };
+      if (d === h) return c;
+      if (p[d] && p[h]) return (c * p[d]) / p[h];
+      if (v[d] && v[h]) return (c * v[d]) / v[h];
+      return c;
+    }
+
+    function onBuscarCompra() {
+      const raw = (document.getElementById("compraBuscar").value || "").trim().toLowerCase();
+      const prod = state.productos.find(p => raw.startsWith(p.codigo.toLowerCase()) || p.nombre.toLowerCase() === raw);
+      if (prod) {
+        document.getElementById("compraPrecioRef").value = prod.precio;
+        document.getElementById("compraUnidadBase").value = prod.unidad;
+        document.getElementById("compraUnidadCarry").value = prod.unidad;
+        calcularCompra();
+      }
+    }
+
+    function calcularCompra() {
+      const pRef = Number(document.getElementById("compraPrecioRef").value || 0);
+      const uB = document.getElementById("compraUnidadBase").value;
+      const cant = Number(document.getElementById("compraCantidad").value || 0);
+      const uC = document.getElementById("compraUnidadCarry").value;
+      const eq = convertir(cant, uC, uB);
+      const total = Math.max(0, pRef * eq);
+      document.getElementById("calcDetalle").textContent = `Equivalencia: ${eq.toFixed(2)} ${uB}`;
+      document.getElementById("calcTotal").textContent = fmtMoney(total);
+      return { total: Number(total.toFixed(2)), cant, uC, pRef };
+    }
+
+    function agregarAlCarrito() {
+      const prod = (document.getElementById("compraBuscar").value || "").trim() || "Producto";
+      const cat = document.getElementById("compraCategoria").value;
+      const { total, cant, uC, pRef } = calcularCompra();
+      if (!total) return showToast("Ingresa un precio mayor a 0.");
+      state.carrito.push({
+        id: Date.now(), producto: prod, categoria: cat, cantidad: cant, unidad: uC, precioUnitario: pRef, total,
+        tiendaNombre: document.getElementById("compraTienda").value.trim(),
+        tiendaTel: document.getElementById("compraTiendaTel").value.trim()
+      });
+      saveState(); renderCarrito(); showToast("Agregado al carrito.");
+    }
+
+    function renderCarrito() {
+      const sum = state.carrito.reduce((a, b) => a + Number(b.total || 0), 0);
+      document.getElementById("cartResumen").textContent = `${state.carrito.length} artículo(s) · ${fmtMoney(sum)}`;
+      document.getElementById("listaCarrito").innerHTML = state.carrito.length
+        ? state.carrito.map(i => `<div class="donut-row"><span>${escapeHtml(i.producto)} (${i.cantidad} ${i.unidad})</span><strong>${fmtMoney(i.total)}</strong></div>`).join("")
+        : "";
+    }
+
+    function vaciarCarrito() { state.carrito = []; saveState(); renderCarrito(); showToast("Carrito vaciado."); }
+
+    function finalizarCarrito() {
+      if (!state.carrito.length) return showToast("El carrito está vacío.");
+      const fh = ahora();
+      const fecha = document.getElementById("compraFecha").value || fh.fecha;
+      const hora = document.getElementById("compraHora").value || fh.hora;
+      state.carrito.forEach(i => state.compras.unshift({ ...i, id: Date.now() + Math.random(), fecha, hora }));
+      state.carrito = [];
+      saveState(); renderCarrito(); renderCompras(); renderBudget(); showToast("Carrito cobrado y registrado.");
+    }
+
+    function registrarCompra() {
+      const prod = (document.getElementById("compraBuscar").value || "").trim() || "Compra";
+      const cat = document.getElementById("compraCategoria").value;
+      const { total, cant, uC, pRef } = calcularCompra();
+      if (!total) return showToast("Ingresa un precio mayor a 0.");
+      const fh = ahora();
+      state.compras.unshift({
+        id: Date.now(),
+        fecha: document.getElementById("compraFecha").value || fh.fecha,
+        hora: document.getElementById("compraHora").value || fh.hora,
+        producto: prod, categoria: cat, cantidad: cant, unidad: uC, precioUnitario: pRef, total,
+        tiendaNombre: document.getElementById("compraTienda").value.trim(),
+        tiendaTel: document.getElementById("compraTiendaTel").value.trim()
+      });
+      document.getElementById("compraBuscar").value = "";
+      saveState(); renderCompras(); renderBudget(); showToast("Compra anotada.");
+    }
+
+    function registrarHormiga() {
+      const n = document.getElementById("hormigaNombre").value.trim();
+      const m = Number(document.getElementById("hormigaMonto").value);
+      if (!n || !m) return showToast("Completa nombre y monto.");
+      const fh = ahora();
+      state.compras.unshift({ id: Date.now(), fecha: fh.fecha, hora: fh.hora, producto: n, categoria: "hormiga", cantidad: 1, unidad: "und", precioUnitario: m, total: m });
+      document.getElementById("hormigaNombre").value = "";
+      document.getElementById("hormigaMonto").value = "";
+      saveState(); renderCompras(); renderBudget(); showToast("Gasto hormiga registrado.");
+    }
+
+    function eliminarCompra(id) {
+      state.compras = state.compras.filter(c => c.id !== id);
+      saveState(); renderCompras(); renderBudget(); showToast("Eliminado.");
+    }
+
+    function enviarMsgWA(id) {
+      const c = state.compras.find(x => x.id === id);
+      if (!c) return;
+      const msg = `¡Gracias por tu atención! Detalle en Cuidapp Ahorro: ${c.producto} (${c.cantidad} ${c.unidad}) - Total: ${fmtMoney(c.total)} (${c.fecha} ${c.hora}).`;
+      const tel = String(c.tiendaTel || "").replace(/\D+/g, "");
+      window.open(`https://api.whatsapp.com/send?${tel ? `phone=${tel}&` : ""}text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+    }
+
+    function renderCompras() {
+      const tb = document.getElementById("tablaCompras");
+      if (!state.compras.length) {
+        tb.innerHTML = `<tr><td colspan="8" style="color:var(--muted)">Sin compras registradas.</td></tr>`;
+        return;
+      }
+      tb.innerHTML = state.compras.map(c => `
+        <tr>
+          <td style="white-space:nowrap;color:#22c55e;font-weight:700">${escapeHtml(c.fecha)} ${escapeHtml(c.hora)}</td>
+          <td style="font-weight:700">${escapeHtml(c.producto)}${c.tiendaNombre ? `<div style="font-size:0.74rem;color:var(--muted)">${escapeHtml(c.tiendaNombre)}</div>` : ""}</td>
+          <td>${escapeHtml(c.categoria)}</td>
+          <td style="text-align:right">${escapeHtml(String(c.cantidad ?? 1))}</td>
+          <td>${escapeHtml(c.unidad || "und")}</td>
+          <td style="text-align:right">${fmtMoney(c.precioUnitario ?? c.total)}</td>
+          <td style="text-align:right;font-weight:800;color:#22c55e">${fmtMoney(c.total)}</td>
+          <td style="white-space:nowrap">
+            <button class="btn-primary btn-sm" onclick="enviarMsgWA(${c.id})" title="WhatsApp">💬</button>
+            <button class="btn-danger btn-sm" onclick="eliminarCompra(${c.id})">✕</button>
+          </td>
+        </tr>`).join("");
+    }
+
+    function infoUrg(u) {
+      return { muy_alta: ["Muy Alta", "urg-muy-alta"], alta: ["Alta", "urg-alta"], baja: ["Baja", "urg-baja"], muy_baja: ["Muy Baja", "urg-muy-baja"] }[u] || ["Baja", "urg-baja"];
+    }
+
+    function registrarGastoGeneral() {
+      const d = document.getElementById("genDetalle").value.trim();
+      const m = Number(document.getElementById("genMonto").value);
+      const u = document.getElementById("genUrgencia").value;
+      if (!d || !m) return showToast("Completa detalle y monto.");
+      const fh = ahora();
+      state.gastosGenerales.unshift({ id: Date.now(), fecha: fh.fecha, hora: fh.hora, detalle: d, urgencia: u, total: m });
+      document.getElementById("genDetalle").value = "";
+      document.getElementById("genMonto").value = "";
+      saveState(); renderGastosGenerales(); renderBudget(); showToast("Gasto general guardado.");
+    }
+
+    function renderGastosGenerales() {
+      const tb = document.getElementById("tablaGastosGenerales");
+      tb.innerHTML = state.gastosGenerales.length
+        ? state.gastosGenerales.map(g => {
+            const [lbl, cls] = infoUrg(g.urgencia);
+            return `<tr><td><strong>${escapeHtml(g.detalle)}</strong></td><td><span class="pill ${cls}">${lbl}</span></td><td><strong>${fmtMoney(g.total)}</strong></td><td><button class="btn-danger btn-sm" onclick="state.gastosGenerales=state.gastosGenerales.filter(x=>x.id!==${g.id});saveState();renderGastosGenerales();renderBudget();">✕</button></td></tr>`;
+          }).join("")
+        : `<tr><td colspan="4" style="color:var(--muted)">Sin gastos generales.</td></tr>`;
+    }
+
+    function agregarItemListaTienda() {
+      const n = document.getElementById("listaNuevoItem").value.trim();
+      if (!n) return;
+      state.listaTienda.unshift({ id: Date.now(), nombre: n, tengo: false });
+      document.getElementById("listaNuevoItem").value = "";
+      saveState(); renderListaTienda();
+    }
+
+    function cargarProductosALista() {
+      state.productos.forEach(p => {
+        if (!state.listaTienda.some(i => i.nombre.toLowerCase() === p.nombre.toLowerCase())) {
+          state.listaTienda.push({ id: Date.now() + Math.random(), nombre: p.nombre, tengo: false });
+        }
+      });
+      saveState(); renderListaTienda(); showToast("Catálogo cargado.");
+    }
+
+    function renderListaTienda() {
+      const c = document.getElementById("listaTiendaContenedor");
+      c.innerHTML = state.listaTienda.map(i => `
+        <div class="lista-item-row ${i.tengo ? 'lista-tengo' : 'lista-falta'}">
+          <span><strong>${i.tengo ? '✅ TENGO:' : '❌ ME FALTA:'}</strong> ${escapeHtml(i.nombre)}</span>
+          <div style="display:flex;gap:6px">
+            <button class="btn-outline btn-sm" onclick="const x=state.listaTienda.find(z=>z.id===${i.id});x.tengo=!x.tengo;saveState();renderListaTienda();">${i.tengo ? 'Falta' : 'Tengo'}</button>
+            <button class="btn-danger btn-sm" onclick="state.listaTienda=state.listaTienda.filter(z=>z.id!==${i.id});saveState();renderListaTienda();">✕</button>
+          </div>
+        </div>`).join("");
+    }
+
+    function renderCatalogo() {
+      const q = (document.getElementById("filtroCatalogo").value || "").toLowerCase();
+      const list = state.productos.filter(p => !q || p.codigo.toLowerCase().includes(q) || p.nombre.toLowerCase().includes(q));
+      document.getElementById("tablaCatalogo").innerHTML = list.map(p => `
+        <tr><td><strong>${escapeHtml(p.codigo)}</strong></td><td>${escapeHtml(p.nombre)}</td><td><strong>${fmtMoney(p.precio)}</strong> / ${p.unidad}</td><td></td></tr>`).join("");
+      document.getElementById("listaProductosDatalist").innerHTML = state.productos.map(p => `<option value="${escapeHtml(p.codigo)} · ${escapeHtml(p.nombre)}"></option>`).join("");
+      const opts = state.productos.map((p, i) => `<option value="${i}">${escapeHtml(p.nombre)} (${fmtMoney(p.precio)}/${p.unidad})</option>`).join("");
+      document.getElementById("cmpA").innerHTML = opts;
+      document.getElementById("cmpB").innerHTML = opts;
+      compararProductos();
+    }
+
+    function compararProductos() {
+      const a = state.productos[Number(document.getElementById("cmpA").value) || 0];
+      const b = state.productos[Number(document.getElementById("cmpB").value) || 0];
+      if (!a || !b) return;
+      document.getElementById("cmpResultado").innerHTML = `<strong>${escapeHtml(a.nombre)}:</strong> ${fmtMoney(a.precio)}/${a.unidad} vs <strong>${escapeHtml(b.nombre)}:</strong> ${fmtMoney(b.precio)}/${b.unidad}`;
+    }
+
+    function abrirModalProducto() { document.getElementById("modalProducto").classList.add("open"); }
+    function cerrarModalProducto() { document.getElementById("modalProducto").classList.remove("open"); }
+    function agregarProducto() {
+      const c = document.getElementById("newCodigo").value.trim().toUpperCase();
+      const n = document.getElementById("newNombre").value.trim();
+      const u = document.getElementById("newUnidad").value;
+      const p = Number(document.getElementById("newPrecio").value);
+      if (!c || !n || !p) return showToast("Completa todos los campos.");
+      state.productos.unshift({ codigo: c, nombre: n, categoria: "comida", unidad: u, precio: p });
+      saveState(); cerrarModalProducto(); renderCatalogo(); showToast("Producto agregado.");
+    }
+
+    function guardarConfig() {
+      state.config.moneda = document.getElementById("cfgMoneda").value;
+      state.config.presupuesto = Number(document.getElementById("cfgPresupuesto").value || 0);
+      state.config.deuda = Number(document.getElementById("cfgDeuda").value || 0);
+      state.config.semanas = [1,2,3,4].map(i => Number(document.getElementById(`cfgSem${i}`).value || 0));
+      saveState(); renderBudget(); showToast("Presupuesto guardado.");
+    }
+
+    function exportJSONRespaldo() {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }));
+      a.download = `Cuidapp_Respaldo_${ahora().fecha}.json`;
+      a.click();
+    }
+
+    function importJSONRespaldo(ev) {
+      const f = ev.target.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          state = { ...loadState(), ...JSON.parse(String(r.result || "{}")) };
+          saveState(); initAll(); showToast("Respaldo cargado.");
+        } catch { showToast("Archivo no válido."); }
+      };
+      r.readAsText(f);
+    }
+
+    function reiniciarCon3Confirmaciones() {
+      let paso = 1;
+      const m = document.createElement("div");
+      m.className = "modal-backdrop open";
+      m.innerHTML = `<div class="modal-sheet"><h3>🔒 Seguridad (Paso 1 de 3)</h3><p class="card-sub">¿Reiniciar todos los datos en 0?</p><div style="display:flex;gap:8px"><button class="btn-danger" id="okR" style="flex:1">Confirmar (1/3)</button><button class="btn-outline" id="noR" style="flex:1">Cancelar</button></div></div>`;
+      document.body.appendChild(m);
+      m.querySelector("#noR").onclick = () => m.remove();
+      m.querySelector("#okR").onclick = () => {
+        paso++;
+        if (paso <= 3) {
+          m.querySelector("h3").textContent = `🔒 Seguridad (Paso ${paso} de 3)`;
+          m.querySelector("#okR").textContent = `Confirmar (${paso}/3)`;
+        } else {
+          localStorage.removeItem(STORAGE_KEY);
+          state = loadState(); saveState(); m.remove(); initAll(); showToast("Reiniciado en 0.");
+        }
+      };
+    }
+
+    function renderChat() {
+      const box = document.getElementById("chatBox");
+      box.innerHTML = state.chat.map(m => `<div class="msg ${m.role === 'user' ? 'msg-user' : 'msg-ai'}">${escapeHtml(m.text)}</div>`).join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function enviarPreguntaIA(textoForzado = "") {
+      const inp = document.getElementById("chatInput");
+      const txt = (textoForzado || inp.value || "").trim();
+      if (!txt) return;
+      if (!textoForzado) inp.value = "";
+      state.chat.push({ role: "user", text: txt });
+      const q = txt.toLowerCase();
+      let resp = "";
+      const addMatch = q.match(/(?:agrega|añade)\s+(.+?)\s+(\d+(?:[.,]\d{1,2})?)/);
+      if (addMatch) {
+        const nom = addMatch[1].replace(/al carrito/gi, "").trim();
+        const pre = Number(addMatch[2].replace(",", "."));
+        state.carrito.push({ id: Date.now(), producto: nom, categoria: "comida", cantidad: 1, unidad: "und", precioUnitario: pre, total: pre });
+        renderCarrito();
+        resp = `Agregué **${nom}** por ${fmtMoney(pre)} a tu carrito.`;
+      } else if (q.includes("cobra todo") || q.includes("finaliza")) {
+        const cant = state.carrito.length;
+        finalizarCarrito();
+        resp = cant ? `Listo, cobré los ${cant} artículos del carrito y actualicé tu presupuesto.` : "Tu carrito está vacío.";
+      } else if (q.includes("falta")) {
+        const f = state.listaTienda.filter(i => !i.tengo).map(i => i.nombre);
+        resp = f.length ? `Te falta comprar: ${f.join(", ")}.` : "Tienes todo marcado como comprado.";
+      } else {
+        const gast = state.compras.reduce((a, c) => a + Number(c.total || 0), 0);
+        const pres = Number(state.config.presupuesto || 0);
+        resp = `Tu presupuesto es ${fmtMoney(pres)}, has gastado ${fmtMoney(gast)} y te queda ${fmtMoney(pres - gast)}.`;
+      }
+      state.chat.push({ role: "ai", text: resp });
+      saveState(); renderChat();
+    }
+
+    function leerResumenCompletoIA() {
+      enviarPreguntaIA("¿Cómo está mi presupuesto hoy?");
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(state.chat[state.chat.length - 1].text);
+        u.lang = "es-ES"; window.speechSynthesis.speak(u);
+      }
+    }
+
+    function detenerVozSalida() { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); }
+
+    function alternarVozEntrada() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return showToast("Usa el micrófono del teclado para dictar.");
+      if (orvenListening && orvenRec) return orvenRec.stop();
+      orvenRec = new SR(); orvenRec.lang = "es-ES"; orvenListening = true;
+      document.getElementById("btnMicIA").textContent = "⏹️";
+      orvenRec.onresult = e => {
+        const t = e.results?.[0]?.[0]?.transcript || "";
+        if (t) { document.getElementById("chatInput").value = t; enviarPreguntaIA(); }
+      };
+      orvenRec.onend = () => { orvenListening = false; document.getElementById("btnMicIA").textContent = "🎤"; };
+      orvenRec.start();
+    }
+
+    function abrirModalPDF() {
+      const fh = ahora().fecha;
+      document.getElementById("pdfDesde").value = fh;
+      document.getElementById("pdfHasta").value = fh;
+      document.getElementById("modalPDF").classList.add("open");
+    }
+    function cerrarModalPDF() { document.getElementById("modalPDF").classList.remove("open"); }
+
+    function imprimirReporteCompras() {
+      const d = document.getElementById("pdfDesde").value;
+      const h = document.getElementById("pdfHasta").value;
+      const list = state.compras.filter(c => (!d || c.fecha >= d) && (!h || c.fecha <= h));
+      const total = list.reduce((a, c) => a + Number(c.total || 0), 0);
+      const win = window.open("", "_blank");
+      if (!win) return showToast("Permite ventanas emergentes.");
+      win.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Cuidapp — Detalle de Compras</title>
+        <style>body{font-family:Arial,sans-serif;margin:24px;color:#111}h1{color:#00943d;margin:0 0 6px}table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}th{background:#dcfce7;color:#166534}@media print{button{display:none}}</style>
+        </head><body><h1>Cuidapp — Detalle de Compras</h1><div>Rango: ${d} al ${h}</div>
+        <table><thead><tr><th>Fecha / Hora</th><th>Producto</th><th>Categoría</th><th>Cantidad</th><th>Unidad</th><th>Precio Unit.</th><th>Total</th></tr></thead>
+        <tbody>${list.map(c => `<tr><td>${c.fecha} ${c.hora}</td><td><strong>${escapeHtml(c.producto)}</strong></td><td>${c.categoria}</td><td>${c.cantidad}</td><td>${c.unidad}</td><td>${fmtMoney(c.precioUnitario)}</td><td><strong>${fmtMoney(c.total)}</strong></td></tr>`).join("")}
+        <tr><td colspan="6" style="text-align:right;font-weight:bold">TOTAL COMPRADO</td><td><strong>${fmtMoney(total)}</strong></td></tr></tbody></table>
+        <br><button onclick="window.print()" style="padding:10px 18px;background:#00943d;color:#fff;border:none;border-radius:8px;cursor:pointer">🖨️ Imprimir / Guardar PDF</button></body></html>`);
+      win.document.close();
+    }
+
+    function imprimirReporteFaltantes() {
+      const f = state.listaTienda.filter(i => !i.tengo);
+      const win = window.open("", "_blank");
+      if (!win) return showToast("Permite ventanas emergentes.");
+      win.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Faltantes</title>
+        <style>body{font-family:Arial,sans-serif;margin:24px}h1{color:#b91c1c}li{padding:8px;margin:6px 0;background:#fee2e2;color:#991b1b;border-radius:6px;font-weight:bold}</style>
+        </head><body><h1>🚨 Lista de Faltantes por Comprar</h1><ul>${f.map(i => `<li>${escapeHtml(i.nombre)}</li>`).join("") || "<li>Todo comprado</li>"}</ul></body></html>`);
+      win.document.close();
+    }
+
+    function exportExcel() {
+      const rows = [["Fecha", "Hora", "Producto", "Categoria", "Cantidad", "Unidad", "Precio Unit.", "Total"], ...state.compras.map(c => [c.fecha, c.hora, c.producto, c.categoria, c.cantidad, c.unidad, c.precioUnitario, c.total])];
+      const csv = rows.map(r => r.map(x => `"${String(x ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }));
+      a.download = `Cuidapp_${ahora().fecha}.csv`;
+      a.click();
+    }
+
+    function guardarSosTelefono() {
+      state.config.sosTelefonos = [0,1,2].map(i => (document.getElementById(`sosTel${i}`).value || "").replace(/\D+/g, "")).filter(Boolean);
+      saveState(); showToast("Contactos NOTFALL guardados.");
+    }
+
+    function enviarSOSWhatsApp() {
+      const nums = state.config.sosTelefonos || [];
+      const enviar = msg => window.open(`https://api.whatsapp.com/send?${nums[0] ? `phone=${nums[0]}&` : ""}text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+      if (!navigator.geolocation) return enviar("🚨 EMERGENCIA - Necesito ayuda urgente.");
+      navigator.geolocation.getCurrentPosition(
+        p => enviar(`🚨 EMERGENCIA - Mi ubicación: https://www.google.com/maps?q=${p.coords.latitude},${p.coords.longitude}`),
+        () => enviar("🚨 EMERGENCIA - Necesito ayuda urgente.")
+      );
+    }
+
+    function initAll() {
+      const fh = ahora();
+      document.getElementById("compraFecha").value = fh.fecha;
+      document.getElementById("compraHora").value = fh.hora;
+      document.getElementById("cfgPresupuesto").value = state.config.presupuesto;
+      document.getElementById("cfgDeuda").value = state.config.deuda;
+      document.getElementById("cfgMoneda").value = state.config.moneda;
+      [0,1,2,3].forEach(i => document.getElementById(`cfgSem${i+1}`).value = (state.config.semanas || [0,0,0,0])[i]);
+      [0,1,2].forEach(i => document.getElementById(`sosTel${i}`).value = (state.config.sosTelefonos || [])[i] || "");
+      renderBudget(); renderCatalogo(); renderCarrito(); renderCompras(); renderGastosGenerales(); renderListaTienda(); renderChat();
+    }
+
+    window.addEventListener("DOMContentLoaded", initAll);
+  </script>
+</body>
+</html>

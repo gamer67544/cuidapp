@@ -1,0 +1,6 @@
+{
+  "name": "Cuidapp Ahorro",
+  "description": "Control de presupuesto semanal y mensual, compras, gastos generales por urgencia, comparador de productos, Orven IA con voz, NOTFALL SOS y panel administrador con autenticación y base de datos Firebase.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

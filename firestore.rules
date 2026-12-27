@@ -1,0 +1,575 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // === GLOBAL PRIMITIVES ===
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'gamerprostudiosmaker@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isParentUserExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function isBoundedNum(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    function isValidFecha(s) {
+      return s is string && s.size() == 10 && s.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidHora(s) {
+      return s is string && s.size() == 5 && s.matches('^\\d{2}:\\d{2}$');
+    }
+
+    function isValidCategoria(c) {
+      return c is string && c.size() <= 20 && c in ['comida', 'hogar', 'hormiga'];
+    }
+
+    function isValidUnidad(u) {
+      return u is string && u.size() <= 10 && u in ['kg', 'lb', 'g', 'lt', 'ml', 'und'];
+    }
+
+    function isValidUrgencia(u) {
+      return u is string && u.size() <= 20 && u in ['muy_alta', 'alta', 'baja', 'muy_baja'];
+    }
+
+    function isValidSemanas(arr) {
+      return arr is list
+        && arr.size() == 4
+        && isBoundedNum(arr[0], 0, 10000000)
+        && isBoundedNum(arr[1], 0, 10000000)
+        && isBoundedNum(arr[2], 0, 10000000)
+        && isBoundedNum(arr[3], 0, 10000000);
+    }
+
+    function isValidStringList3(arr, maxItemLen) {
+      return arr is list && arr.size() <= 3 && (
+        arr.size() == 0 ||
+        (arr.size() == 1 && arr[0] is string && arr[0].size() <= maxItemLen) ||
+        (arr.size() == 2 && arr[0] is string && arr[0].size() <= maxItemLen && arr[1] is string && arr[1].size() <= maxItemLen) ||
+        (arr.size() == 3 && arr[0] is string && arr[0].size() <= maxItemLen && arr[1] is string && arr[1].size() <= maxItemLen && arr[2] is string && arr[2].size() <= maxItemLen)
+      );
+    }
+
+    // === VALIDATION BLUEPRINTS ===
+    function isValidAdminRecord(data, uid) {
+      return data.uid is string
+        && data.uid == uid
+        && isValidId(data.uid)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.uid is string
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.role is string && data.role in ['client', 'admin']
+        && (!('accessStatus' in data) || (data.accessStatus is string && data.accessStatus in ['pending', 'approved', 'rejected', 'blocked']))
+        && (!('planType' in data) || (data.planType is string && data.planType in ['none', 'trial', 'paid_month']))
+        && (!('planTier' in data) || (data.planTier is string && data.planTier in ['pro', 'plus', 'ultra']))
+        && data.paid is bool
+        && (!('paidUntil' in data) || data.paidUntil == null || data.paidUntil is timestamp)
+        && data.trialDays is int && data.trialDays >= 1 && data.trialDays <= 90
+        && (data.trialExpiresAt == null || data.trialExpiresAt is timestamp)
+        && (!('hasReceipt' in data) || data.hasReceipt is bool)
+        && (!('activeDeviceId' in data) || (data.activeDeviceId is string && data.activeDeviceId.size() <= 64))
+        && (!('activeDeviceLabel' in data) || (data.activeDeviceLabel is string && data.activeDeviceLabel.size() <= 80))
+        && (!('activeDeviceAt' in data) || data.activeDeviceAt == null || data.activeDeviceAt is timestamp)
+        && (!('forceLogoutAt' in data) || data.forceLogoutAt == null || data.forceLogoutAt is timestamp)
+        && (!('aiMode' in data) || (data.aiMode is string && data.aiMode in ['inherit', 'free', 'paid', 'blocked']))
+        && (!('aiPaidUntil' in data) || data.aiPaidUntil == null || data.aiPaidUntil is timestamp)
+        && (!('aiHasReceipt' in data) || data.aiHasReceipt is bool)
+        && (!('aiAccessStatus' in data) || (data.aiAccessStatus is string && data.aiAccessStatus in ['none', 'pending', 'approved']))
+        && (!('adminWarningText' in data) || (data.adminWarningText is string && data.adminWarningText.size() <= 400))
+        && (!('adminWarningSeverity' in data) || (data.adminWarningSeverity is string && data.adminWarningSeverity in ['info', 'warning', 'urgent']))
+        && (!('adminWarningAt' in data) || data.adminWarningAt == null || data.adminWarningAt is timestamp)
+        && (!('adminWarningSeenAt' in data) || data.adminWarningSeenAt == null || data.adminWarningSeenAt is timestamp)
+        && data.moneda is string && data.moneda in ['$', 'S/', 'COP $', 'MXN $']
+        && isBoundedNum(data.presupuesto, 0, 10000000)
+        && isValidSemanas(data.semanas)
+        && data.semanaActiva is int && data.semanaActiva >= 0 && data.semanaActiva <= 3
+        && isBoundedNum(data.deuda, 0, 10000000)
+        && data.alertaPct is int && data.alertaPct >= 1 && data.alertaPct <= 100
+        && data.seeded is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAppPricingSettings(data) {
+      return data.monedaPrecio is string && data.monedaPrecio in ['$', 'S/', 'COP $', 'MXN $']
+        && isBoundedNum(data.precioPlanMensual, 0, 1000000)
+        && (!('precioProMensual' in data) || isBoundedNum(data.precioProMensual, 0, 1000000))
+        && (!('precioPlusMensual' in data) || isBoundedNum(data.precioPlusMensual, 0, 1000000))
+        && (!('precioUltraMensual' in data) || isBoundedNum(data.precioUltraMensual, 0, 1000000))
+        && isBoundedNum(data.precioIaMensual, 0, 1000000)
+        && data.cobroIaGlobal is bool
+        && (!('soporteWhatsApp' in data) || (data.soporteWhatsApp is string && data.soporteWhatsApp.size() <= 20))
+        && (!('soporteEmail' in data) || (data.soporteEmail is string && data.soporteEmail.size() <= 120))
+        && data.notaPago is string && data.notaPago.size() <= 300
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAiTrainingConfig(data) {
+      return data.enabled is bool
+        && data.voiceStyle is string && data.voiceStyle in ['amigable', 'profesional', 'directa', 'motivadora']
+        && data.systemPrompt is string && data.systemPrompt.size() <= 1500
+        && data.welcomeMessage is string && data.welcomeMessage.size() <= 400
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAiTrainingExample(data) {
+      return data.categoria is string && data.categoria in ['general', 'precios', 'reglas', 'soporte', 'comandos']
+        && data.pregunta is string && data.pregunta.size() >= 1 && data.pregunta.size() <= 240
+        && data.respuesta is string && data.respuesta.size() >= 1 && data.respuesta.size() <= 600
+        && data.enabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data, userId) {
+      return data.uid is string
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() <= 120
+        && isValidStringList3(data.sosTelefonos, 20)
+        && (!('sosEmails' in data) || isValidStringList3(data.sosEmails, 120))
+        && (!('sosMensaje' in data) || (data.sosMensaje is string && data.sosMensaje.size() <= 400))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserReceipt(data, userId) {
+      return data.uid is string
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.fileName is string && data.fileName.size() <= 120
+        && data.mimeType is string && data.mimeType.size() <= 40
+        && data.receiptData is string && data.receiptData.size() <= 260000
+        && data.note is string && data.note.size() <= 300
+        && data.submittedAt is timestamp;
+    }
+
+    function isValidProducto(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.codigo is string && data.codigo.size() >= 1 && data.codigo.size() <= 30
+        && data.nombre is string && data.nombre.size() >= 1 && data.nombre.size() <= 100
+        && isValidCategoria(data.categoria)
+        && isValidUnidad(data.unidad)
+        && isBoundedNum(data.precio, 0, 1000000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCompra(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidFecha(data.fecha)
+        && isValidHora(data.hora)
+        && data.producto is string && data.producto.size() >= 1 && data.producto.size() <= 120
+        && isValidCategoria(data.categoria)
+        && isBoundedNum(data.cantidad, 0.001, 100000)
+        && isValidUnidad(data.unidad)
+        && isBoundedNum(data.precioUnitario, 0, 1000000)
+        && isBoundedNum(data.total, 0, 10000000)
+        && data.tiendaNombre is string && data.tiendaNombre.size() <= 100
+        && data.tiendaTel is string && data.tiendaTel.size() <= 25
+        && data.createdAt is timestamp;
+    }
+
+    function isValidGastoGeneral(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidFecha(data.fecha)
+        && isValidHora(data.hora)
+        && data.detalle is string && data.detalle.size() >= 1 && data.detalle.size() <= 120
+        && isValidUrgencia(data.urgencia)
+        && isBoundedNum(data.total, 0.01, 10000000)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidListaTiendaItem(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.nombre is string && data.nombre.size() >= 1 && data.nombre.size() <= 100
+        && data.tengo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCarritoItem(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.producto is string && data.producto.size() >= 1 && data.producto.size() <= 120
+        && isValidCategoria(data.categoria)
+        && isBoundedNum(data.cantidad, 0.001, 100000)
+        && isValidUnidad(data.unidad)
+        && isBoundedNum(data.precioUnitario, 0, 1000000)
+        && isBoundedNum(data.total, 0, 10000000)
+        && data.tiendaNombre is string && data.tiendaNombre.size() <= 100
+        && data.tiendaTel is string && data.tiendaTel.size() <= 25
+        && data.createdAt is timestamp;
+    }
+
+    function isValidChatMessage(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.role is string && data.role in ['user', 'ai']
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 1500
+        && data.createdAt is timestamp;
+    }
+
+    function isValidActivityLog(data) {
+      return data.uid is string
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() <= 80
+        && data.action is string && data.action in [
+          'login', 'logout', 'forced_logout', 'device_conflict', 'open_section',
+          'orven_query', 'orven_blocked', 'purchase_added', 'expense_added',
+          'product_added', 'cart_checkout', 'receipt_submitted', 'ai_receipt_submitted',
+          'notfall_opened', 'warning_seen', 'export_backup', 'reset_data'
+        ]
+        && data.detail is string && data.detail.size() <= 240
+        && data.deviceLabel is string && data.deviceLabel.size() <= 80
+        && data.suspicious is bool
+        && data.createdAt is timestamp;
+    }
+
+    // === ADMINS COLLECTION ===
+    match /admins/{uid} {
+      allow get: if isVerifiedUser() && isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(uid)
+        && isValidAdminRecord(incoming(), uid)
+        && incoming().keys().hasAll(['uid', 'createdAt'])
+        && incoming().keys().hasOnly(['uid', 'createdAt'])
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    // === ACTIVITY LOGS (ADMIN-ONLY AUDIT FEED) ===
+    match /activityLogs/{logId} {
+      allow get, list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(logId)
+        && isValidActivityLog(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().keys().hasAll(['uid', 'displayName', 'action', 'detail', 'deviceLabel', 'suspicious', 'createdAt'])
+        && incoming().keys().hasOnly(['uid', 'displayName', 'action', 'detail', 'deviceLabel', 'suspicious', 'createdAt'])
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(logId);
+    }
+
+    // === GLOBAL PRICING, AI BILLING & AI TRAINING SETTINGS ===
+    match /settings/{docId} {
+      allow get: if isVerifiedUser() && docId in ['app', 'ai_training'];
+      allow list: if false;
+      allow create: if isAdmin() && incoming().updatedAt == request.time && (
+        (docId == 'app'
+          && isValidAppPricingSettings(incoming())
+          && incoming().keys().hasAll(['monedaPrecio', 'precioPlanMensual', 'precioIaMensual', 'cobroIaGlobal', 'notaPago', 'updatedAt'])
+          && incoming().keys().hasOnly(['monedaPrecio', 'precioPlanMensual', 'precioProMensual', 'precioPlusMensual', 'precioUltraMensual', 'precioIaMensual', 'cobroIaGlobal', 'soporteWhatsApp', 'soporteEmail', 'notaPago', 'updatedAt'])) ||
+        (docId == 'ai_training'
+          && isValidAiTrainingConfig(incoming())
+          && incoming().keys().hasAll(['enabled', 'voiceStyle', 'systemPrompt', 'welcomeMessage', 'updatedAt'])
+          && incoming().keys().hasOnly(['enabled', 'voiceStyle', 'systemPrompt', 'welcomeMessage', 'updatedAt']))
+      );
+      allow update: if isAdmin() && incoming().updatedAt == request.time && (
+        (docId == 'app'
+          && isValidAppPricingSettings(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly(['monedaPrecio', 'precioPlanMensual', 'precioProMensual', 'precioPlusMensual', 'precioUltraMensual', 'precioIaMensual', 'cobroIaGlobal', 'soporteWhatsApp', 'soporteEmail', 'notaPago', 'updatedAt'])) ||
+        (docId == 'ai_training'
+          && isValidAiTrainingConfig(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly(['enabled', 'voiceStyle', 'systemPrompt', 'welcomeMessage', 'updatedAt']))
+      );
+      allow delete: if false;
+    }
+
+    // === ORVEN IA TRAINING Q&A EXAMPLES (ADMIN WRITE, VERIFIED READ) ===
+    match /aiExamples/{exampleId} {
+      allow get, list: if isVerifiedUser();
+      allow create: if isAdmin()
+        && isValidId(exampleId)
+        && isValidAiTrainingExample(incoming())
+        && incoming().keys().hasAll(['categoria', 'pregunta', 'respuesta', 'enabled', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['categoria', 'pregunta', 'respuesta', 'enabled', 'createdAt', 'updatedAt'])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(exampleId)
+        && isValidAiTrainingExample(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['categoria', 'pregunta', 'respuesta', 'enabled', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(exampleId);
+    }
+
+    // === USERS COLLECTION (Master Gate Parent) ===
+    match /users/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isVerifiedUser() && (isAdmin() || resource.data.uid == request.auth.uid);
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().keys().hasAll(['uid', 'displayName', 'role', 'accessStatus', 'planType', 'paid', 'paidUntil', 'trialDays', 'trialExpiresAt', 'hasReceipt', 'activeDeviceId', 'activeDeviceLabel', 'activeDeviceAt', 'moneda', 'presupuesto', 'semanas', 'semanaActiva', 'deuda', 'alertaPct', 'seeded', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['uid', 'displayName', 'role', 'accessStatus', 'planType', 'planTier', 'paid', 'paidUntil', 'trialDays', 'trialExpiresAt', 'hasReceipt', 'activeDeviceId', 'activeDeviceLabel', 'activeDeviceAt', 'moneda', 'presupuesto', 'semanas', 'semanaActiva', 'deuda', 'alertaPct', 'seeded', 'createdAt', 'updatedAt'])
+        && incoming().role == 'client'
+        && incoming().accessStatus == 'pending'
+        && incoming().planType == 'none'
+        && (!('planTier' in incoming()) || incoming().planTier == 'pro')
+        && incoming().paid == false
+        && incoming().paidUntil == null
+        && incoming().trialDays == 30
+        && incoming().trialExpiresAt == null
+        && incoming().hasReceipt == false
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Admin manages authorization, trial, monthly paid plan, Pro/Plus/Ultra tier, role, AI billing, warnings, and device lock reset/force logout
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'accessStatus', 'planType', 'planTier', 'paid', 'paidUntil', 'trialDays', 'trialExpiresAt', 'activeDeviceId', 'activeDeviceLabel', 'activeDeviceAt', 'forceLogoutAt', 'aiMode', 'aiPaidUntil', 'aiAccessStatus', 'adminWarningText', 'adminWarningSeverity', 'adminWarningAt', 'adminWarningSeenAt', 'updatedAt'])) ||
+          // Tier 2a: Owner updates own budget configuration & display name
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'moneda', 'presupuesto', 'semanas', 'semanaActiva', 'deuda', 'alertaPct', 'seeded', 'updatedAt'])) ||
+          // Tier 2b: Owner claims or releases single-device active session lock
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['activeDeviceId', 'activeDeviceLabel', 'activeDeviceAt', 'updatedAt'])) ||
+          // Tier 2c: Owner submits payment receipt and sets status back to pending for admin review
+          (isOwner(userId) && incoming().accessStatus == 'pending' && incoming().hasReceipt == true && incoming().diff(existing()).affectedKeys().hasOnly(['accessStatus', 'hasReceipt', 'updatedAt'])) ||
+          // Tier 2d: Owner submits Orven IA payment receipt and marks AI request pending
+          (isOwner(userId) && incoming().aiAccessStatus == 'pending' && incoming().aiHasReceipt == true && incoming().diff(existing()).affectedKeys().hasOnly(['aiAccessStatus', 'aiHasReceipt', 'updatedAt'])) ||
+          // Tier 2e: Owner acknowledges admin warning banner
+          (isOwner(userId) && incoming().adminWarningSeenAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['adminWarningSeenAt', 'updatedAt']))
+        );
+
+      allow delete: if isAdmin() && isValidId(userId);
+
+      // === ISOLATED PII & RECEIPT SUBCOLLECTION ===
+      match /private/{docId} {
+        allow get: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(docId)
+          && docId in ['info', 'receipt', 'ai_receipt']
+          && (isOwner(userId) || isAdmin());
+        allow list: if false;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(docId)
+          && isParentUserExists(userId)
+          && (
+            (docId == 'info'
+              && isValidUserPrivateInfo(incoming(), userId)
+              && incoming().keys().hasAll(['uid', 'email', 'sosTelefonos', 'updatedAt'])
+              && incoming().keys().hasOnly(['uid', 'email', 'sosTelefonos', 'sosEmails', 'sosMensaje', 'updatedAt'])
+              && incoming().updatedAt == request.time) ||
+            (docId in ['receipt', 'ai_receipt']
+              && isValidUserReceipt(incoming(), userId)
+              && incoming().keys().hasAll(['uid', 'fileName', 'mimeType', 'receiptData', 'note', 'submittedAt'])
+              && incoming().keys().hasOnly(['uid', 'fileName', 'mimeType', 'receiptData', 'note', 'submittedAt'])
+              && incoming().submittedAt == request.time)
+          );
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(docId)
+          && incoming().uid == existing().uid
+          && (
+            (docId == 'info'
+              && isValidUserPrivateInfo(incoming(), userId)
+              && incoming().updatedAt == request.time
+              && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'sosTelefonos', 'sosEmails', 'sosMensaje', 'updatedAt'])) ||
+            (docId in ['receipt', 'ai_receipt']
+              && isValidUserReceipt(incoming(), userId)
+              && incoming().submittedAt == request.time
+              && incoming().diff(existing()).affectedKeys().hasOnly(['fileName', 'mimeType', 'receiptData', 'note', 'submittedAt']))
+          );
+
+        allow delete: if isAdmin() && isValidId(userId) && isValidId(docId);
+      }
+
+      // === PRODUCTOS SUBCOLLECTION ===
+      match /productos/{productoId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(productoId) && existing().ownerId == request.auth.uid;
+        allow list: if isVerifiedUser() && request.auth.uid == userId && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(productoId)
+          && isValidProducto(incoming(), userId)
+          && incoming().keys().hasAll(['ownerId', 'codigo', 'nombre', 'categoria', 'unidad', 'precio', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'codigo', 'nombre', 'categoria', 'unidad', 'precio', 'createdAt', 'updatedAt'])
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isParentUserExists(userId);
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(productoId)
+          && isValidProducto(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['codigo', 'nombre', 'categoria', 'unidad', 'precio', 'updatedAt'])
+          && isParentUserExists(userId);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(productoId) && existing().ownerId == request.auth.uid;
+      }
+
+      // === COMPRAS SUBCOLLECTION ===
+      match /compras/{compraId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(compraId) && existing().ownerId == request.auth.uid;
+        allow list: if isVerifiedUser() && request.auth.uid == userId && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(compraId)
+          && isValidCompra(incoming(), userId)
+          && incoming().keys().hasAll(['ownerId', 'fecha', 'hora', 'producto', 'categoria', 'cantidad', 'unidad', 'precioUnitario', 'total', 'tiendaNombre', 'tiendaTel', 'createdAt'])
+          && incoming().keys().hasOnly(['ownerId', 'fecha', 'hora', 'producto', 'categoria', 'cantidad', 'unidad', 'precioUnitario', 'total', 'tiendaNombre', 'tiendaTel', 'createdAt'])
+          && incoming().createdAt == request.time
+          && isParentUserExists(userId);
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(compraId)
+          && isValidCompra(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['fecha', 'hora', 'producto', 'categoria', 'cantidad', 'unidad', 'precioUnitario', 'total', 'tiendaNombre', 'tiendaTel'])
+          && isParentUserExists(userId);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(compraId) && existing().ownerId == request.auth.uid;
+      }
+
+      // === GASTOS GENERALES SUBCOLLECTION ===
+      match /gastosGenerales/{gastoId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(gastoId) && existing().ownerId == request.auth.uid;
+        allow list: if isVerifiedUser() && request.auth.uid == userId && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(gastoId)
+          && isValidGastoGeneral(incoming(), userId)
+          && incoming().keys().hasAll(['ownerId', 'fecha', 'hora', 'detalle', 'urgencia', 'total', 'createdAt'])
+          && incoming().keys().hasOnly(['ownerId', 'fecha', 'hora', 'detalle', 'urgencia', 'total', 'createdAt'])
+          && incoming().createdAt == request.time
+          && isParentUserExists(userId);
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(gastoId)
+          && isValidGastoGeneral(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['fecha', 'hora', 'detalle', 'urgencia', 'total'])
+          && isParentUserExists(userId);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(gastoId) && existing().ownerId == request.auth.uid;
+      }
+
+      // === LISTA TIENDA SUBCOLLECTION ===
+      match /listaTienda/{itemId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(itemId) && existing().ownerId == request.auth.uid;
+        allow list: if isVerifiedUser() && request.auth.uid == userId && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(itemId)
+          && isValidListaTiendaItem(incoming(), userId)
+          && incoming().keys().hasAll(['ownerId', 'nombre', 'tengo', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'nombre', 'tengo', 'createdAt', 'updatedAt'])
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isParentUserExists(userId);
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(itemId)
+          && isValidListaTiendaItem(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['nombre', 'tengo', 'updatedAt'])
+          && isParentUserExists(userId);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(itemId) && existing().ownerId == request.auth.uid;
+      }
+
+      // === CARRITO SUBCOLLECTION ===
+      match /carrito/{itemId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(itemId) && existing().ownerId == request.auth.uid;
+        allow list: if isVerifiedUser() && request.auth.uid == userId && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(itemId)
+          && isValidCarritoItem(incoming(), userId)
+          && incoming().keys().hasAll(['ownerId', 'producto', 'categoria', 'cantidad', 'unidad', 'precioUnitario', 'total', 'tiendaNombre', 'tiendaTel', 'createdAt'])
+          && incoming().keys().hasOnly(['ownerId', 'producto', 'categoria', 'cantidad', 'unidad', 'precioUnitario', 'total', 'tiendaNombre', 'tiendaTel', 'createdAt'])
+          && incoming().createdAt == request.time
+          && isParentUserExists(userId);
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(itemId)
+          && isValidCarritoItem(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['producto', 'categoria', 'cantidad', 'unidad', 'precioUnitario', 'total', 'tiendaNombre', 'tiendaTel'])
+          && isParentUserExists(userId);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(itemId) && existing().ownerId == request.auth.uid;
+      }
+
+      // === CHAT SUBCOLLECTION ===
+      match /chat/{msgId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(msgId) && existing().ownerId == request.auth.uid;
+        allow list: if isVerifiedUser() && request.auth.uid == userId && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(msgId)
+          && isValidChatMessage(incoming(), userId)
+          && incoming().keys().hasAll(['ownerId', 'role', 'text', 'createdAt'])
+          && incoming().keys().hasOnly(['ownerId', 'role', 'text', 'createdAt'])
+          && incoming().createdAt == request.time
+          && isParentUserExists(userId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(msgId) && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}
